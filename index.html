@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  {{if .Home}}<meta name="robots" content="noindex, nofollow">{{end}}
   <meta name="description" content="A personal cloud, built around passkey sign-in and your own file storage. Explore Razzie Cloud on GitHub, sign in, explore your apps.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self';{{if .Home}} script-src 'self';{{end}} base-uri 'none'; form-action 'none'">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Razzie Cloud — Your little corner of the internet">
   <meta property="og:description" content="Passkey sign-in. Your own file storage. A personal cloud project, with the code on GitHub.">
@@ -16,11 +17,29 @@
   <link rel="icon" href="assets/razzie-cloud-logo.png" type="image/png">
   <link rel="stylesheet" href="assets/pico.min.css">
   <link rel="stylesheet" href="landing.css">
-  <title>Razzie Cloud — Your little corner of the internet</title>
+  {{if .Home}}<link rel="stylesheet" href="assets/account-header.css">
+  <script src="assets/navigation.js" defer></script>{{end}}
+  <title>{{if .Home}}Home · Razzie Cloud{{else}}Razzie Cloud — Your little corner of the internet{{end}}</title>
 </head>
-<body>
+<body{{if .Home}} class="home-page"{{end}}>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="page-shell">
+    {{if .Home}}<header class="site-header topbar">
+      <a class="brand" href="./" aria-label="Razzie Cloud home">
+        <img src="assets/razzie-cloud-logo.png" width="48" height="48" alt="">
+        <span>Razzie Cloud</span>
+      </a>
+      <div class="topbar-right">
+        <div class="identity" aria-label="Signed-in account">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg>
+          <div class="identity-copy"><a class="account-link" href="{{.AuthOrigin}}/" title="Manage your account"><strong title="{{.Username}}">{{.Username}}</strong></a>{{if .IsAdmin}}<span class="badge green">Administrator</span>{{end}}</div>
+        </div>
+      </div>
+    </header>
+    <nav class="home-navigation" aria-label="Main navigation">
+      <a href="#destinations">Your apps</a>
+      <a href="{{.AuthOrigin}}/#devices">Devices &amp; sessions <span aria-hidden="true">↗</span></a>
+    </nav>{{else}}
     <header class="site-header">
       <a class="brand" href="./" aria-label="Razzie Cloud home">
         <img src="assets/razzie-cloud-logo.png" width="48" height="48" alt="">
@@ -34,10 +53,18 @@
         </ul>
       </nav>
     </header>
+    {{end}}
 
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-content">
+          {{if .Home}}
+          <p class="eyebrow"><span class="little-square" aria-hidden="true"></span> Your personal cloud</p>
+          <h1 id="hero-title">Welcome home,<br><span>{{.Username}}.</span></h1>
+          <p class="intro">Your apps, your files, your little corner of the internet.<br>Everything you need, right where you left it.</p>
+          <a class="project-button" role="button" href="#destinations">Open your apps <span aria-hidden="true">→</span></a>
+          <p class="project-note">Make yourself at home.</p>
+          {{else}}
           <p class="eyebrow"><span class="little-square" aria-hidden="true"></span> A personal cloud project</p>
           <h1 id="hero-title">Your little corner<br>of the <span>internet.</span></h1>
           <p class="intro">Passkey sign-in. Your own file storage.<br>A small, self-hosted cloud that brings them together.</p>
@@ -47,6 +74,7 @@
             <svg class="icon arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
           </a>
           <p class="project-note">The code, the docs, and how it all fits together.</p>
+          {{end}}
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="orbit orbit-outer"></div>
@@ -58,9 +86,9 @@
         </div>
       </section>
 
-      <section class="destinations" aria-labelledby="destinations-title">
+      <section id="destinations" class="destinations" aria-labelledby="destinations-title"{{if .Home}} data-navigation-target{{end}}>
         <div class="section-heading">
-          <h2 id="destinations-title">Make yourself at home.</h2>
+          <h2 id="destinations-title">{{if .Home}}Your apps. Your space.{{else}}Make yourself at home.{{end}}</h2>
           <span class="section-note">Your everyday essentials</span>
         </div>
         <div class="service-links">
@@ -71,9 +99,9 @@
             <svg class="icon service-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
           </a>
           {{end}}
-          <a class="service-link" href="{{.AuthOrigin}}/">
+          <a class="service-link" href="{{.AuthOrigin}}/{{if .Home}}#devices{{end}}">
             <span class="service-icon auth-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg></span>
-            <span class="service-copy"><strong>Sign in</strong><span>Your account, devices, and passkeys.</span><small>{{.AuthHost}}</small></span>
+            <span class="service-copy"><strong>{{if .Home}}Devices &amp; sessions{{else}}Sign in{{end}}</strong><span>{{if .Home}}Manage passkeys, devices, and active sessions.{{else}}Your account, devices, and passkeys.{{end}}</span><small>{{.AuthHost}}</small></span>
             <svg class="icon service-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
           </a>
         </div>

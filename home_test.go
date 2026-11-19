@@ -1,0 +1,138 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"aidanwoods.dev/go-paseto"
+	"github.com/razzie-cloud/landing/internal/gatewayidentity"
+)
+
+func TestHomeRequiresSignedIdentity(t *testing.T) {
+	p, err := loadPage("example.com", "https", "", "apps.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Home, p.Origin = true, "https://home.example.com"
+	if _, err := newHandler(p); err == nil {
+		t.Fatal("Home accepted missing verifier")
+	}
+	key := paseto.NewV4AsymmetricSecretKey()
+	sum := sha256.Sum256(key.Public().ExportBytes())
+	kid := hex.EncodeToString(sum[:16])
+	now := time.Now().UTC().Truncate(time.Second)
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"issuer": "https://auth.example.com", "expires_at": now.Add(5 * time.Minute),
+			"keys": []any{map[string]any{"kid": kid, "public_key": key.Public().ExportHex(), "not_before": now.Add(-time.Hour), "expires_at": now.Add(time.Hour)}},
+		})
+	}))
+	defer gateway.Close()
+	verifier, err := gatewayidentity.New(t.Context(), gateway.URL, p.Origin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler, err := newIdentityHandler(p, verifier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := func(method, path, name string, admin bool) *http.Request {
+		r := httptest.NewRequest(method, p.Origin+path, nil)
+		token := paseto.NewToken()
+		token.SetIssuer("https://auth.example.com")
+		token.SetAudience(p.Origin)
+		token.SetSubject("aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa")
+		token.SetIssuedAt(now)
+		token.SetNotBefore(now)
+		token.SetExpiration(now.Add(time.Minute))
+		token.SetString("name", name)
+		token.SetString("method", method)
+		token.SetString("uri", path)
+		_ = token.Set("admin", admin)
+		token.SetFooter([]byte(kid))
+		r.Header.Set(gatewayidentity.Header, token.V4Sign(key, nil))
+		r.Header.Set("X-Auth-Request-User", "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa")
+		r.Header.Set("X-Auth-Request-Name", name)
+		r.Header.Set("X-Auth-Request-Admin", "true") // Never authorizes the badge.
+		return r
+	}
+	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/account-header.css", "/assets/navigation.js"} {
+		r := request("GET", path, "Spoofed", true)
+		r.Header.Del(gatewayidentity.Header)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != http.StatusUnauthorized || strings.Contains(w.Body.String(), "Spoofed") {
+			t.Fatalf("unsigned %s: %d %s", path, w.Code, w.Body.String())
+		}
+	}
+	// Concurrent users must receive their own escaped welcome and signed role.
+	var wg sync.WaitGroup
+	for _, tc := range []struct {
+		name  string
+		admin bool
+	}{{"Alice", true}, {"Bob", false}, {"<script>alert(1)</script>", false}} {
+		wg.Go(func() {
+			w := httptest.NewRecorder()
+			r := request("GET", "/", tc.name, tc.admin)
+			r.Header.Set("If-None-Match", "*")
+			handler.ServeHTTP(w, r)
+			body := w.Body.String()
+			if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
+				t.Errorf("personal response: %d %v", w.Code, w.Header())
+			}
+			if !strings.Contains(w.Header().Get("Content-Security-Policy"), "script-src 'self'") || !strings.Contains(body, `<script src="assets/navigation.js" defer></script>`) {
+				t.Error("Home must load its local navigation script under CSP")
+			}
+			for _, want := range []string{"Welcome home,", "Devices &amp; sessions", `href="https://auth.example.com/#devices"`, `href="https://files.example.com/"`, `content="noindex, nofollow"`} {
+				if !strings.Contains(body, want) {
+					t.Errorf("missing %s", want)
+				}
+			}
+			if strings.Contains(body, ">Administrator</span>") != tc.admin {
+				t.Error("badge did not follow signed role")
+			}
+			if strings.Contains(body, "Sign in") || strings.Contains(body, "<script>") || strings.Contains(body, r.Header.Get(gatewayidentity.Header)) {
+				t.Error("unsafe or anonymous content on Home")
+			}
+			if tc.name == "Bob" && (strings.Contains(body, "Alice") || !strings.Contains(body, "Bob")) {
+				t.Error("personalization leaked across requests")
+			}
+			if strings.HasPrefix(tc.name, "<") && !strings.Contains(body, "&lt;script&gt;") {
+				t.Error("username was not escaped")
+			}
+		})
+	}
+	wg.Wait()
+	for _, path := range []string{"/healthz", "/readyz"} {
+		for _, method := range []string{"GET", "HEAD"} {
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+			if w.Code != 200 || method == "HEAD" && w.Body.Len() != 0 {
+				t.Fatalf("private probe %s: %d", path, w.Code)
+			}
+		}
+	}
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, request("HEAD", "/", "Alice", true))
+	if w.Code != 200 || w.Body.Len() != 0 {
+		t.Fatal("Home HEAD response")
+	}
+	for _, path := range []string{"/landing.css", "/assets/account-header.css", "/assets/navigation.js", "/main.go", "/internal/gatewayidentity/verifier.go"} {
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, request("GET", path, "Alice", true))
+		want := 200
+		if strings.HasSuffix(path, ".go") {
+			want = 404
+		}
+		if w.Code != want {
+			t.Fatalf("signed %s: %d", path, w.Code)
+		}
+	}
+}

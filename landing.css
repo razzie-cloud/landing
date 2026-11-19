@@ -171,3 +171,34 @@ h1 span::after { content: ""; position: absolute; z-index: -1; left: .03em; righ
 .site-header nav a, .service-copy { overflow-wrap: anywhere; }
 .service-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 680px) { .service-links { grid-template-columns: 1fr; } }
+
+/* Home retains the landing design and the shared signed-in account control. */
+.home-page .topbar { flex-wrap: nowrap; padding-inline: 0; }
+.home-page .hero { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); padding-top: 3rem; }
+.home-page .hero-content { min-width: 0; }
+.home-page h1 span { white-space: normal; overflow-wrap: anywhere; }
+.home-page h1 span::after { display: none; }
+.home-page h1 span { color: var(--accent); }
+.home-page .badge.green { color: #247242; background: #e7f3e9; }
+.home-navigation { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 1.5rem; padding-top: 1.1rem; }
+.home-navigation a { font-size: .8rem; color: var(--muted); text-decoration: none; }
+.home-navigation a:hover { color: var(--ink); text-decoration: underline; }
+.home-page [data-navigation-target] { scroll-margin-top: 1rem; border-radius: .7rem; }
+.navigation-highlight { outline: 2px solid var(--pico-primary); outline-offset: 3px; animation: navigation-outline 1.4s ease-out both; }
+@keyframes navigation-outline {
+  0%, 25% { outline-color: var(--pico-primary); }
+  100% { outline-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .navigation-highlight { animation: none; } }
+@media (prefers-color-scheme: dark) {
+  .home-page .badge.green { color: #a4d9b6; background: #244030; }
+}
+@media (max-width: 680px) {
+  .home-page .hero { grid-template-columns: minmax(0, 1fr); padding-top: 1.75rem; }
+  .home-navigation { justify-content: center; gap: 1.4rem; }
+}
+@media (max-width: 480px) {
+  .home-page .topbar .brand { font-size: .8rem; gap: .3rem; }
+  .home-page .brand img { width: 28px; height: 28px; }
+  .home-page .topbar .topbar-right { max-width: 54%; }
+}

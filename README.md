@@ -2,9 +2,9 @@
 
 Independent source for `ghcr.io/razzie-cloud/landing`, included as the parent
 checkout's `landing/` Git submodule. A standalone Go HTTP server embeds the page,
-styles and assets in its binary. It reads config and renders the homepage once
-at startup, then serves the result from memory. No browser JavaScript or database
-is needed.
+styles and assets in its binary. Public mode renders once at startup. Home mode
+renders a personal welcome for each verified signed-in user. No browser JavaScript
+or database is needed.
 The design follows the browser's light/dark preference.
 
 ## Configuration
@@ -16,11 +16,17 @@ The design follows the browser's light/dark preference.
 | `PUBLIC_PORT` | `--public-port` | no explicit port |
 | `APPS_CONFIG_FILE` | `--apps-config` | no extra apps |
 | `SERVICE_PORT` | `--port` | `8080` |
+| `PAGE_MODE` | `--mode` | `public` (`home` enables the authenticated home) |
+| `ACCESS_GATEWAY_URL` | `--access-gateway-url` | required in Home mode; private gateway origin |
 | `LOG_LEVEL` | — | `INFO` |
 
 `DOMAIN` is a hostname without a scheme, port or path. It drives the canonical
 URL, Open Graph metadata and built-in Sign in links at `auth.<DOMAIN>`.
-Sign in always appears in navigation and as a card; it cannot be removed by config.
+In public mode, Sign in always appears in navigation and as a card. Home mode
+serves `home.<DOMAIN>`, welcomes the user by name, and replaces Sign in with
+Devices & sessions links to the gateway. Both modes use the same app list.
+Home's Your apps and Open your apps links briefly outline the apps section,
+including on repeated clicks. Reduced-motion preferences disable the fade.
 Flags override environment variables. `SERVICE_PORT` controls the HTTP listener;
 `PUBLIC_PORT` only controls generated public URLs. TLS belongs to the ingress
 proxy. `LOG_LEVEL` accepts DEBUG, INFO, WARN or ERROR; logs are JSON on stderr.
@@ -51,6 +57,32 @@ The parent Compose stack uses `DOMAIN=localhost`, `SCHEME=http` and its shared
 `LOCAL_PORT`. Swarm uses its `DOMAIN` and a Docker config containing Files/Notes.
 Deployment files belong to the separate infra repository.
 
+## Authenticated home
+
+Run a second instance of the same image with `PAGE_MODE=home` and
+`ACCESS_GATEWAY_URL=http://access-gateway:8080`. Protect every public path,
+including assets and `/_auth/callback`, with the gateway's `/forward_auth` flow.
+Strip incoming identity headers, then copy `X-Auth-Request-User`,
+`X-Auth-Request-Name` and `X-Auth-Request-Token` from the gateway. Home refuses
+unsigned identity; it has no legacy proxy fallback. Health probes stay available
+on the private container port.
+
+Keys are fetched at startup and refreshed using the same independent verifier
+and protocol tests as Files/Notes (`internal/gatewayidentity`). Verify issuer,
+Home audience, method/URI, UUID/name and expiry; show the Administrator badge
+only for the signed role. Keep these copies synchronized. Account links use the
+verified public issuer. Personalized responses are `no-store` and excluded from
+search indexing. Keep Home behind the proxy even during gateway outages.
+
+Configure gateway `HOME_ORIGIN=https://home.<DOMAIN>` and include Home in
+`FORWARD_AUTH_ORIGINS`. Direct passkey, bootstrap, invitation and one-time-link
+sign-ins go Home. An app's pending SSO handoff retains its requested destination.
+The gateway account page remains accessible for device/session management.
+The parent Compose and Swarm stacks configure this second instance, reuse the
+landing image tag/app config, and point authenticated services' cloud-logo links
+to Home. Publish supporting gateway and landing images and configure Home DNS
+before deploying.
+
 ## Local preview and checks
 
 ```sh
@@ -73,4 +105,5 @@ The container runs as an unprivileged user and needs no writable web directory.
 Tag pushes publish a container to GHCR via GitHub Actions. Publish a new image
 before selecting its `LANDING_IMAGE_TAG` in infra. The extracted release tags
 preserve the historical Files-only page and the later addition of Notes.
-Historical screenshots under `previews/` are retained as design references.
+Current screenshots under `previews/` cover the public landing page and signed-in
+Home at desktop and mobile sizes in both themes, using the deployment app list.

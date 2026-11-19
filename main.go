@@ -22,6 +22,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/razzie-cloud/landing/internal/gatewayidentity"
 )
 
 //go:embed index.html landing.css assets
@@ -40,6 +42,9 @@ type app struct {
 type page struct {
 	Origin, AuthOrigin, AuthHost string
 	Apps                         []app
+	Home                         bool
+	Username                     string
+	IsAdmin                      bool
 }
 
 func hostname(s string) bool {
@@ -147,16 +152,46 @@ func env(key, fallback string) string {
 	return fallback
 }
 
-// Render once before accepting requests. Only public assets are served from the
-// embedded filesystem; the HTML template and operator configuration stay private.
+// Public pages are rendered at startup; Home pages use a request-local copy of
+// the startup configuration. Only explicitly allowed embedded assets are served.
 func newHandler(p page) (http.Handler, error) {
+	return newIdentityHandler(p, nil)
+}
+
+func newIdentityHandler(p page, verifier *gatewayidentity.Verifier) (http.Handler, error) {
+	if p.Home && verifier == nil {
+		return nil, errors.New("Home requires ACCESS_GATEWAY_URL and signed gateway identity")
+	}
 	html, err := render(p)
+	if err != nil {
+		return nil, err
+	}
+	t, err := template.ParseFS(assets, "index.html")
 	if err != nil {
 		return nil, err
 	}
 	mux := http.NewServeMux()
 	home := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if p.Home {
+			data := p
+			data.Username = r.Header.Get("X-Auth-Request-Name")
+			data.IsAdmin = verifier.IsAdmin(r)
+			data.AuthOrigin = strings.TrimSuffix(verifier.AccountURL(""), "/")
+			account, _ := url.Parse(data.AuthOrigin)
+			data.AuthHost = account.Host
+			var b bytes.Buffer
+			if err := t.Execute(&b, data); err != nil {
+				http.Error(w, "Unable to render home", http.StatusInternalServerError)
+				return
+			}
+			// Personalized HTML must never produce a shared cache or conditional 304.
+			w.WriteHeader(http.StatusOK)
+			if r.Method != http.MethodHead {
+				_, _ = w.Write(b.Bytes())
+			}
+			return
+		}
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(html))
 	}
@@ -184,7 +219,20 @@ func newHandler(p page) (http.Handler, error) {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'")
+		policy := "default-src 'none'; img-src 'self'; style-src 'self';"
+		if p.Home {
+			policy += " script-src 'self';"
+		}
+		w.Header().Set("Content-Security-Policy", policy+" base-uri 'none'; form-action 'none'")
+		if p.Home {
+			w.Header().Set("Cache-Control", "no-store")
+			if r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
+				if err := verifier.Verify(r, false); err != nil || r.Header.Get("X-Auth-Request-Name") == "" || r.Header.Get("X-Auth-Request-User") == "" {
+					http.Error(w, "Verified gateway identity required", http.StatusUnauthorized)
+					return
+				}
+			}
+		}
 		mux.ServeHTTP(w, r)
 	}), nil
 }
@@ -217,6 +265,8 @@ func run() error {
 	scheme := flag.String("scheme", env("SCHEME", "https"), "public URL scheme")
 	port := flag.String("public-port", env("PUBLIC_PORT", ""), "optional public URL port")
 	config := flag.String("apps-config", env("APPS_CONFIG_FILE", ""), "optional JSON app list")
+	mode := flag.String("mode", env("PAGE_MODE", "public"), "page mode: public or home")
+	gatewayURL := flag.String("access-gateway-url", env("ACCESS_GATEWAY_URL", ""), "private gateway origin for signed identity discovery (required in Home mode)")
 	listenPort := flag.String("port", env("SERVICE_PORT", "8080"), "HTTP listen port")
 	flag.Parse()
 	if flag.NArg() != 0 {
@@ -230,7 +280,22 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	handler, err := newHandler(p)
+	if *mode != "public" && *mode != "home" {
+		return errors.New("PAGE_MODE must be public or home")
+	}
+	var verifier *gatewayidentity.Verifier
+	if *mode == "home" {
+		p.Home = true
+		p.Origin = *scheme + "://home." + *domain
+		if *port != "" {
+			p.Origin += ":" + *port
+		}
+		verifier, err = gatewayidentity.New(context.Background(), *gatewayURL, p.Origin)
+		if err != nil {
+			return err
+		}
+	}
+	handler, err := newIdentityHandler(p, verifier)
 	if err != nil {
 		return err
 	}

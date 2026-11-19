@@ -4,9 +4,18 @@ Independent Git submodule of Razzie Cloud. Keep page, server, assets and image
 work here; deployment configuration belongs in infra and parent integration in
 the parent repository. Preserve the cloud logo and vendored PicoCSS license.
 
-The Go HTTP service uses only the standard library. It embeds assets and renders
-the page in memory at startup before listening on SERVICE_PORT (default 8080).
-Sign in is built in; optional apps come from JSON.
+The Go HTTP service embeds assets and renders public pages at startup before
+listening on SERVICE_PORT (default 8080). PAGE_MODE=home serves personalized
+pages at home.<DOMAIN>; signed gateway identity is mandatory with startup key
+discovery through ACCESS_GATEWAY_URL. Keep internal/gatewayidentity and its tests
+synchronized with Files/Notes. PASETO verification is the only nonstandard runtime
+dependency. Never cache personal HTML or accept unsigned name/role headers.
+Sign in is built into public mode; Home links to gateway device/session controls.
+Optional apps come from JSON in both modes.
+Home's local `assets/navigation.js` restarts the gateway-style outline cue for
+app anchors, including repeated clicks; preserve native hash navigation and
+reduced-motion support. Home permits self-hosted scripts in both CSP policies;
+the public page loads no scripts.
 Keep HTML template escaping, HTTP(S)-only links, validated hostname/port settings
 and preset icon names. Configuration and source must never be exposed over HTTP.
 

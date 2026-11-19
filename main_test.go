@@ -19,7 +19,7 @@ func TestHTTPService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/pico.min.css", "/assets/razzie-cloud-logo.png", "/assets/icons/notes.svg", "/assets/PICO-LICENSE.md", "/healthz", "/readyz"} {
+	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/navigation.js", "/assets/pico.min.css", "/assets/razzie-cloud-logo.png", "/assets/icons/notes.svg", "/assets/PICO-LICENSE.md", "/healthz", "/readyz"} {
 		t.Run(path, func(t *testing.T) {
 			get := httptest.NewRecorder()
 			handler.ServeHTTP(get, httptest.NewRequest(http.MethodGet, path, nil))
@@ -29,12 +29,18 @@ func TestHTTPService(t *testing.T) {
 			if get.Header().Get("X-Content-Type-Options") != "nosniff" || get.Header().Get("Content-Security-Policy") == "" {
 				t.Fatal("missing response protection")
 			}
+			if path == "/assets/navigation.js" && !strings.Contains(get.Header().Get("Content-Type"), "javascript") {
+				t.Fatal("navigation script must have an executable JavaScript content type")
+			}
 			head := httptest.NewRecorder()
 			handler.ServeHTTP(head, httptest.NewRequest(http.MethodHead, path, nil))
 			if head.Code != http.StatusOK || head.Body.Len() != 0 || head.Header().Get("Content-Type") != get.Header().Get("Content-Type") {
 				t.Fatalf("HEAD %s: %d %s", path, head.Code, head.Body.String())
 			}
 			if path == "/" || path == "/index.html" {
+				if strings.Contains(get.Body.String(), "<script") || strings.Contains(get.Header().Get("Content-Security-Policy"), "script-src") {
+					t.Fatal("public pages should not load scripts")
+				}
 				if !strings.Contains(get.Header().Get("Content-Type"), "text/html") || !strings.Contains(get.Body.String(), `href="http://notes.localhost:9191/"`) || strings.Contains(get.Body.String(), "{{") {
 					t.Fatal("homepage was not rendered with startup configuration")
 				}
