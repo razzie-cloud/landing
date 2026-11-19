@@ -109,7 +109,7 @@ func TestOptionalAppsAndDomain(t *testing.T) {
 			t.Fatal(err)
 		}
 		html := string(b)
-		for _, want := range []string{`href="http://auth.localhost:9191/"`, `<strong>Sign in</strong>`, `href="http://localhost:9191/"`, `content="http://localhost:9191/assets/razzie-cloud-logo.png"`} {
+		for _, want := range []string{`href="http://home.localhost:9191/"`, `<strong>Sign in</strong>`, `href="http://localhost:9191/"`, `content="http://localhost:9191/assets/razzie-cloud-logo.png"`} {
 			if !strings.Contains(html, want) {
 				t.Fatalf("missing %s", want)
 			}
@@ -127,6 +127,40 @@ func TestOptionalAppsAndDomain(t *testing.T) {
 			if !strings.Contains(html, `assets/icons/notes.svg`) {
 				t.Fatal("missing preset")
 			}
+		}
+	}
+}
+
+func TestPublicSignInTargetsHome(t *testing.T) {
+	for _, tc := range []struct {
+		domain, scheme, port, home string
+	}{
+		{"example.com", "https", "", "https://home.example.com"},
+		{"example.com", "https", "8443", "https://home.example.com:8443"},
+		{"localhost", "http", "9191", "http://home.localhost:9191"},
+	} {
+		for _, config := range []string{"", "apps.example.json"} {
+			t.Run(tc.home+"/"+config, func(t *testing.T) {
+				p, err := loadPage(tc.domain, tc.scheme, tc.port, config)
+				if err != nil {
+					t.Fatal(err)
+				}
+				handler, err := newHandler(p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, path := range []string{"/", "/index.html"} {
+					w := httptest.NewRecorder()
+					handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+					body := w.Body.String()
+					if w.Code != http.StatusOK || strings.Count(body, `href="`+tc.home+`/"`) != 2 {
+						t.Fatalf("%s: both Sign in links must target Home", path)
+					}
+					if strings.Contains(body, `href="`+p.AuthOrigin+`/"`) || !strings.Contains(body, `<small>`+strings.TrimPrefix(tc.home, tc.scheme+"://")+`</small>`) {
+						t.Fatalf("%s: Sign in destination and displayed host must match Home", path)
+					}
+				}
+			})
 		}
 	}
 }

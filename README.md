@@ -21,11 +21,14 @@ The design follows the browser's light/dark preference.
 | `LOG_LEVEL` | — | `INFO` |
 
 `DOMAIN` is a hostname without a scheme, port or path. It drives the canonical
-URL, Open Graph metadata and built-in Sign in links at `auth.<DOMAIN>`.
-In public mode, Sign in always appears in navigation and as a card. Home mode
+URL, Open Graph metadata and built-in Sign in links at `home.<DOMAIN>`.
+In public mode, Sign in always appears in navigation and as a card. Both links
+open Home through the gateway's existing forward-auth flow: a live Home session
+opens it immediately, a live gateway session completes SSO without another
+passkey prompt, and signed-out visitors sign in before returning Home. Home mode
 serves `home.<DOMAIN>`, welcomes the user by name, and replaces Sign in with
 Devices & sessions links to the gateway. Both modes use the same app list.
-Home's Your apps and Open your apps links briefly outline the apps section,
+Home's Your apps and Open your apps links briefly outline each app tile,
 including on repeated clicks. Reduced-motion preferences disable the fade.
 Flags override environment variables. `SERVICE_PORT` controls the HTTP listener;
 `PUBLIC_PORT` only controls generated public URLs. TLS belongs to the ingress

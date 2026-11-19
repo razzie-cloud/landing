@@ -10,12 +10,14 @@ pages at home.<DOMAIN>; signed gateway identity is mandatory with startup key
 discovery through ACCESS_GATEWAY_URL. Keep internal/gatewayidentity and its tests
 synchronized with Files/Notes. PASETO verification is the only nonstandard runtime
 dependency. Never cache personal HTML or accept unsigned name/role headers.
-Sign in is built into public mode; Home links to gateway device/session controls.
+Sign in is built into public mode and targets `home.<DOMAIN>`, reusing gateway
+forward-auth for existing sessions and sign-in. Home links to gateway
+device/session controls.
 Optional apps come from JSON in both modes.
-Home's local `assets/navigation.js` restarts the gateway-style outline cue for
-app anchors, including repeated clicks; preserve native hash navigation and
-reduced-motion support. Home permits self-hosted scripts in both CSP policies;
-the public page loads no scripts.
+Home's local `assets/navigation.js` restarts the gateway-style outline cue on
+individual app tiles for app anchors, including repeated clicks; preserve native
+hash navigation and reduced-motion support. Home permits self-hosted scripts in
+both CSP policies; the public page loads no scripts.
 Keep HTML template escaping, HTTP(S)-only links, validated hostname/port settings
 and preset icon names. Configuration and source must never be exposed over HTTP.
 

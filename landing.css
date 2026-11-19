@@ -183,13 +183,13 @@ h1 span::after { content: ""; position: absolute; z-index: -1; left: .03em; righ
 .home-navigation { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 1.5rem; padding-top: 1.1rem; }
 .home-navigation a { font-size: .8rem; color: var(--muted); text-decoration: none; }
 .home-navigation a:hover { color: var(--ink); text-decoration: underline; }
-.home-page [data-navigation-target] { scroll-margin-top: 1rem; border-radius: .7rem; }
-.navigation-highlight { outline: 2px solid var(--pico-primary); outline-offset: 3px; animation: navigation-outline 1.4s ease-out both; }
+.home-page [data-navigation-target] { scroll-margin-top: 1rem; }
+.navigation-highlight .service-link { outline: 2px solid var(--pico-primary); outline-offset: 3px; animation: navigation-outline 1.4s ease-out both; }
 @keyframes navigation-outline {
   0%, 25% { outline-color: var(--pico-primary); }
   100% { outline-color: transparent; }
 }
-@media (prefers-reduced-motion: reduce) { .navigation-highlight { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .navigation-highlight .service-link { animation: none; } }
 @media (prefers-color-scheme: dark) {
   .home-page .badge.green { color: #a4d9b6; background: #244030; }
 }

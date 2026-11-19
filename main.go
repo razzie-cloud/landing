@@ -41,6 +41,7 @@ type app struct {
 }
 type page struct {
 	Origin, AuthOrigin, AuthHost string
+	HomeOrigin, HomeHost         string
 	Apps                         []app
 	Home                         bool
 	Username                     string
@@ -81,6 +82,8 @@ func loadPage(domain, scheme, port, config string) (page, error) {
 	}
 	p.Origin, p.AuthOrigin = origin(domain), origin("auth."+domain)
 	p.AuthHost = strings.TrimPrefix(p.AuthOrigin, scheme+"://")
+	p.HomeOrigin = origin("home." + domain)
+	p.HomeHost = strings.TrimPrefix(p.HomeOrigin, scheme+"://")
 	if config == "" {
 		return p, nil
 	}
@@ -286,10 +289,7 @@ func run() error {
 	var verifier *gatewayidentity.Verifier
 	if *mode == "home" {
 		p.Home = true
-		p.Origin = *scheme + "://home." + *domain
-		if *port != "" {
-			p.Origin += ":" + *port
-		}
+		p.Origin = p.HomeOrigin
 		verifier, err = gatewayidentity.New(context.Background(), *gatewayURL, p.Origin)
 		if err != nil {
 			return err
