@@ -19,7 +19,7 @@ func TestHTTPService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/navigation.js", "/assets/pico.min.css", "/assets/razzie-cloud-logo.png", "/assets/icons/notes.svg", "/assets/PICO-LICENSE.md", "/healthz", "/readyz"} {
+	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/navigation.js", "/assets/pico.min.css", "/assets/razzie-cloud-logo.png", "/assets/razzie-cloud-logo-small.png", "/assets/razzie-cloud-logo-favicon.png", "/assets/icons/notes.svg", "/assets/PICO-LICENSE.md", "/healthz", "/readyz"} {
 		t.Run(path, func(t *testing.T) {
 			get := httptest.NewRecorder()
 			handler.ServeHTTP(get, httptest.NewRequest(http.MethodGet, path, nil))
@@ -66,6 +66,29 @@ func TestHTTPService(t *testing.T) {
 	handler.ServeHTTP(w, r)
 	if w.Code != http.StatusPartialContent || w.Header().Get("Content-Type") != "image/png" || !bytes.Equal(w.Body.Bytes(), []byte("\x89PNG\r\n\x1a\n")) {
 		t.Fatalf("image range: %d %v", w.Code, w.Header())
+	}
+}
+
+func TestLogoSizes(t *testing.T) {
+	p, err := loadPage("example.com", "https", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, home := range []bool{false, true} {
+		p.Home = home
+		body, err := render(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{
+			`rel="icon" href="assets/razzie-cloud-logo-favicon.png"`,
+			`src="assets/razzie-cloud-logo-small.png" width="48" height="48"`,
+			`src="assets/razzie-cloud-logo.png" width="360" height="360"`,
+		} {
+			if !strings.Contains(string(body), want) {
+				t.Errorf("home=%t: missing %s", home, want)
+			}
+		}
 	}
 }
 

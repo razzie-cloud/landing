@@ -66,7 +66,7 @@ a { text-underline-offset: .25em; }
 .page-shell { width: min(1120px, calc(100% - 5rem)); min-height: 100svh; margin: auto; display: flex; flex-direction: column; }
 .site-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 105px; border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.22rem; font-weight: 700; letter-spacing: -.035em; text-decoration: none; white-space: nowrap; color: var(--ink); }
-.brand img { width: 48px; height: 48px; object-fit: contain; }
+.brand img { width: 48px; height: 48px; object-fit: contain; transform: scale(.8); }
 .site-header nav ul { gap: 1.15rem; margin: 0; }
 .site-header nav li { padding: 0; }
 .site-header nav a { color: var(--muted); font-size: .85rem; margin: 0; padding: .5rem .25rem; }
@@ -86,7 +86,7 @@ h1 span::after { content: ""; position: absolute; z-index: -1; left: .03em; righ
 .project-note { font-size: .75rem; color: var(--muted); margin: 0; }
 .hero-art { position: relative; display: grid; place-items: center; height: 365px; }
 .hero-art::before { content: ""; position: absolute; width: 270px; height: 270px; border-radius: 50%; background: var(--warm); }
-.hero-art>img { position: relative; width: 330px; height: 330px; object-fit: contain; transform: rotate(-6deg); }
+.hero-art>img { position: relative; width: 330px; height: 330px; object-fit: contain; transform: rotate(-6deg) scale(.8); }
 .orbit { position: absolute; border: 1px solid var(--line); border-radius: 50%; }
 .orbit-outer { width: 350px; height: 350px; }
 .orbit-inner { width: 310px; height: 310px; border-style: dashed; }
