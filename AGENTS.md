@@ -5,10 +5,13 @@ work here; deployment configuration belongs in infra and parent integration in
 the parent repository. Preserve the cloud logo and vendored PicoCSS license.
 
 The Go HTTP service embeds assets and renders public pages at startup before
-listening on SERVICE_PORT (default 8080). PAGE_MODE=home serves personalized
-pages at home.<DOMAIN>; signed gateway identity is mandatory with startup key
-discovery through ACCESS_GATEWAY_URL. Keep internal/gatewayidentity and its tests
-synchronized with Files/Notes. PASETO verification is the only nonstandard runtime
+listening on SERVICE_PORT (default 8080). PAGE_MODE=both serves the public apex
+and personalized home.<DOMAIN> from one listener by original Host (including
+configured PUBLIC_PORT), without URI rewriting. Reject other hosts except for
+private health probes. PAGE_MODE=public (default) and home retain standalone use.
+Home requires signed gateway identity with startup key discovery through
+ACCESS_GATEWAY_URL in both home and combined modes. Keep internal/gatewayidentity
+and its tests synchronized with Files/Notes. PASETO verification is the only nonstandard runtime
 dependency. Never cache personal HTML or accept unsigned name/role headers.
 Sign in is built into public mode and targets `home.<DOMAIN>`, reusing gateway
 forward-auth for existing sessions and sign-in. Home links to gateway

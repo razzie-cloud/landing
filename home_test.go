@@ -15,15 +15,8 @@ import (
 	"github.com/razzie-cloud/landing/internal/gatewayidentity"
 )
 
-func TestHomeRequiresSignedIdentity(t *testing.T) {
-	p, err := loadPage("example.com", "https", "", "apps.example.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	p.Home, p.Origin = true, "https://home.example.com"
-	if _, err := newHandler(p); err == nil {
-		t.Fatal("Home accepted missing verifier")
-	}
+func homeTestIdentity(t *testing.T, origin string) (*gatewayidentity.Verifier, func(string, string, string, bool) *http.Request) {
+	t.Helper()
 	key := paseto.NewV4AsymmetricSecretKey()
 	sum := sha256.Sum256(key.Public().ExportBytes())
 	kid := hex.EncodeToString(sum[:16])
@@ -34,20 +27,16 @@ func TestHomeRequiresSignedIdentity(t *testing.T) {
 			"keys": []any{map[string]any{"kid": kid, "public_key": key.Public().ExportHex(), "not_before": now.Add(-time.Hour), "expires_at": now.Add(time.Hour)}},
 		})
 	}))
-	defer gateway.Close()
-	verifier, err := gatewayidentity.New(t.Context(), gateway.URL, p.Origin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	handler, err := newIdentityHandler(p, verifier)
+	t.Cleanup(gateway.Close)
+	verifier, err := gatewayidentity.New(t.Context(), gateway.URL, origin)
 	if err != nil {
 		t.Fatal(err)
 	}
 	request := func(method, path, name string, admin bool) *http.Request {
-		r := httptest.NewRequest(method, p.Origin+path, nil)
+		r := httptest.NewRequest(method, origin+path, nil)
 		token := paseto.NewToken()
 		token.SetIssuer("https://auth.example.com")
-		token.SetAudience(p.Origin)
+		token.SetAudience(origin)
 		token.SetSubject("aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa")
 		token.SetIssuedAt(now)
 		token.SetNotBefore(now)
@@ -62,6 +51,37 @@ func TestHomeRequiresSignedIdentity(t *testing.T) {
 		r.Header.Set("X-Auth-Request-Name", name)
 		r.Header.Set("X-Auth-Request-Admin", "true") // Never authorizes the badge.
 		return r
+	}
+	return verifier, request
+}
+
+func TestHomeRequiresSignedIdentity(t *testing.T) {
+	for _, mode := range []string{"home", "both"} {
+		t.Run(mode, func(t *testing.T) {
+			testHomeRequiresSignedIdentity(t, mode)
+		})
+	}
+}
+
+func testHomeRequiresSignedIdentity(t *testing.T, mode string) {
+	p, err := loadPage("example.com", "https", "", "apps.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	newHandler := func(verifier *gatewayidentity.Verifier) (http.Handler, error) {
+		if mode == "both" {
+			return newHostHandler(p, verifier)
+		}
+		p.Home, p.Origin = true, p.HomeOrigin
+		return newIdentityHandler(p, verifier)
+	}
+	if _, err := newHandler(nil); err == nil {
+		t.Fatal("Home accepted missing verifier")
+	}
+	verifier, request := homeTestIdentity(t, p.HomeOrigin)
+	handler, err := newHandler(verifier)
+	if err != nil {
+		t.Fatal(err)
 	}
 	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/account-header.css", "/assets/navigation.js"} {
 		r := request("GET", path, "Spoofed", true)

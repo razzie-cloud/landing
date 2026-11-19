@@ -16,8 +16,8 @@ The design follows the browser's light/dark preference.
 | `PUBLIC_PORT` | `--public-port` | no explicit port |
 | `APPS_CONFIG_FILE` | `--apps-config` | no extra apps |
 | `SERVICE_PORT` | `--port` | `8080` |
-| `PAGE_MODE` | `--mode` | `public` (`home` enables the authenticated home) |
-| `ACCESS_GATEWAY_URL` | `--access-gateway-url` | required in Home mode; private gateway origin |
+| `PAGE_MODE` | `--mode` | `public` (`home` for Home only, `both` for hostname routing) |
+| `ACCESS_GATEWAY_URL` | `--access-gateway-url` | required in `home` and `both` modes; private gateway origin |
 | `LOG_LEVEL` | — | `INFO` |
 
 `DOMAIN` is a hostname without a scheme, port or path. It drives the canonical
@@ -28,6 +28,11 @@ opens it immediately, a live gateway session completes SSO without another
 passkey prompt, and signed-out visitors sign in before returning Home. Home mode
 serves `home.<DOMAIN>`, welcomes the user by name, and replaces Sign in with
 Devices & sessions links to the gateway. Both modes use the same app list.
+With `PAGE_MODE=both`, one listener serves the public page for `DOMAIN` and Home
+for `home.<DOMAIN>`, matching the original request Host and configured public
+port. Other hosts return 404, except for private health probes. Forwarded-host
+headers never select a page. The default `public` and standalone `home` modes
+remain available.
 Home's Your apps and Open your apps links briefly outline each app tile,
 including on repeated clicks. Reduced-motion preferences disable the fade.
 Flags override environment variables. `SERVICE_PORT` controls the HTTP listener;
@@ -62,9 +67,11 @@ Deployment files belong to the separate infra repository.
 
 ## Authenticated home
 
-Run a second instance of the same image with `PAGE_MODE=home` and
-`ACCESS_GATEWAY_URL=http://access-gateway:8080`. Protect every public path,
-including assets and `/_auth/callback`, with the gateway's `/forward_auth` flow.
+Run one instance with `PAGE_MODE=both` and
+`ACCESS_GATEWAY_URL=http://access-gateway:8080`. Route the apex and Home hostname
+to its private port 8080, preserving Host and the request URI. Keep the apex
+public; protect every Home path, including assets and `/_auth/callback`, with
+the gateway's `/forward_auth` flow.
 Strip incoming identity headers, then copy `X-Auth-Request-User`,
 `X-Auth-Request-Name` and `X-Auth-Request-Token` from the gateway. Home refuses
 unsigned identity; it has no legacy proxy fallback. Health probes stay available
@@ -81,10 +88,13 @@ Configure gateway `HOME_ORIGIN=https://home.<DOMAIN>` and include Home in
 `FORWARD_AUTH_ORIGINS`. Direct passkey, bootstrap, invitation and one-time-link
 sign-ins go Home. An app's pending SSO handoff retains its requested destination.
 The gateway account page remains accessible for device/session management.
-The parent Compose and Swarm stacks configure this second instance, reuse the
-landing image tag/app config, and point authenticated services' cloud-logo links
-to Home. Publish supporting gateway and landing images and configure Home DNS
-before deploying.
+The parent Compose and Swarm stacks use this combined service with one app config
+and point authenticated services' cloud-logo links to Home. Compose waits for
+gateway readiness; Swarm restarts the service if startup key discovery fails.
+Both pages share startup and restart availability. Publish a landing image
+supporting `PAGE_MODE=both` and configure Home DNS before deploying. When upgrading
+from two services, explicitly remove the obsolete Home container/service after
+rollout; Swarm does not prune services removed from the stack file automatically.
 
 ## Local preview and checks
 

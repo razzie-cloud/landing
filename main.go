@@ -161,6 +161,33 @@ func newHandler(p page) (http.Handler, error) {
 	return newIdentityHandler(p, nil)
 }
 
+// Dispatch by the original Host, without rewriting the URI bound to signed
+// gateway identity. Probes must also work with a private IP as their Host.
+func newHostHandler(p page, verifier *gatewayidentity.Verifier) (http.Handler, error) {
+	public, err := newHandler(p)
+	if err != nil {
+		return nil, err
+	}
+	_, publicHost, _ := strings.Cut(p.Origin, "://")
+	p.Home, p.Origin = true, p.HomeOrigin
+	home, err := newIdentityHandler(p, verifier)
+	if err != nil {
+		return nil, err
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/healthz" || r.URL.Path == "/readyz":
+			public.ServeHTTP(w, r)
+		case strings.EqualFold(r.Host, publicHost):
+			public.ServeHTTP(w, r)
+		case strings.EqualFold(r.Host, p.HomeHost):
+			home.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	}), nil
+}
+
 func newIdentityHandler(p page, verifier *gatewayidentity.Verifier) (http.Handler, error) {
 	if p.Home && verifier == nil {
 		return nil, errors.New("Home requires ACCESS_GATEWAY_URL and signed gateway identity")
@@ -268,8 +295,8 @@ func run() error {
 	scheme := flag.String("scheme", env("SCHEME", "https"), "public URL scheme")
 	port := flag.String("public-port", env("PUBLIC_PORT", ""), "optional public URL port")
 	config := flag.String("apps-config", env("APPS_CONFIG_FILE", ""), "optional JSON app list")
-	mode := flag.String("mode", env("PAGE_MODE", "public"), "page mode: public or home")
-	gatewayURL := flag.String("access-gateway-url", env("ACCESS_GATEWAY_URL", ""), "private gateway origin for signed identity discovery (required in Home mode)")
+	mode := flag.String("mode", env("PAGE_MODE", "public"), "page mode: public, home or both (routes by hostname)")
+	gatewayURL := flag.String("access-gateway-url", env("ACCESS_GATEWAY_URL", ""), "private gateway origin for signed identity discovery (required in home/both modes)")
 	listenPort := flag.String("port", env("SERVICE_PORT", "8080"), "HTTP listen port")
 	flag.Parse()
 	if flag.NArg() != 0 {
@@ -283,19 +310,25 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if *mode != "public" && *mode != "home" {
-		return errors.New("PAGE_MODE must be public or home")
+	if *mode != "public" && *mode != "home" && *mode != "both" {
+		return errors.New("PAGE_MODE must be public, home or both")
 	}
 	var verifier *gatewayidentity.Verifier
-	if *mode == "home" {
-		p.Home = true
-		p.Origin = p.HomeOrigin
-		verifier, err = gatewayidentity.New(context.Background(), *gatewayURL, p.Origin)
+	if *mode != "public" {
+		verifier, err = gatewayidentity.New(context.Background(), *gatewayURL, p.HomeOrigin)
 		if err != nil {
 			return err
 		}
 	}
-	handler, err := newIdentityHandler(p, verifier)
+	var handler http.Handler
+	if *mode == "both" {
+		handler, err = newHostHandler(p, verifier)
+	} else {
+		if *mode == "home" {
+			p.Home, p.Origin = true, p.HomeOrigin
+		}
+		handler, err = newIdentityHandler(p, verifier)
+	}
 	if err != nil {
 		return err
 	}
