@@ -7,12 +7,11 @@ COPY assets/ ./assets/
 COPY internal/ ./internal/
 RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/landing .
 
-FROM alpine:3.22
-RUN addgroup -g 10001 landing && adduser -D -u 10001 -G landing landing
+FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /out/landing /usr/local/bin/landing
-USER landing
+USER 10001:10001
 ENV SERVICE_PORT=8080
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1:${SERVICE_PORT:-8080}/readyz || exit 1
+  CMD ["/usr/local/bin/landing", "healthcheck"]
 ENTRYPOINT ["/usr/local/bin/landing"]

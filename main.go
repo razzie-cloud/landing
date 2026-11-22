@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/razzie-cloud/landing/internal/gatewayidentity"
+	"github.com/razzie-cloud/landing/internal/healthcheck"
 )
 
 //go:embed index.html landing.css assets
@@ -346,6 +347,9 @@ func run() error {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck.Run())
+	}
 	var level slog.Level
 	if err := level.UnmarshalText([]byte(strings.ToUpper(env("LOG_LEVEL", "INFO")))); err != nil {
 		fmt.Fprintln(os.Stderr, "landing: invalid LOG_LEVEL")
