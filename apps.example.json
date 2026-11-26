@@ -17,6 +17,12 @@
       "subdomain": "chess",
       "description": "Play private matches and solve curated chess puzzles.",
       "icon": "chess"
+    },
+    {
+      "name": "Sudoku",
+      "subdomain": "sudoku",
+      "description": "Play random Sudoku games and solve puzzle collections.",
+      "icon": "sudoku"
     }
   ]
 }

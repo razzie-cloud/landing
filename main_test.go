@@ -19,7 +19,7 @@ func TestHTTPService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/navigation.js", "/assets/pico.min.css", "/assets/razzie-cloud-logo.png", "/assets/razzie-cloud-logo-small.png", "/assets/razzie-cloud-logo-favicon.png", "/assets/icons/notes.svg", "/assets/icons/chess.svg", "/assets/PICO-LICENSE.md", "/healthz", "/readyz"} {
+	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/navigation.js", "/assets/pico.min.css", "/assets/razzie-cloud-logo.png", "/assets/razzie-cloud-logo-small.png", "/assets/razzie-cloud-logo-favicon.png", "/assets/icons/notes.svg", "/assets/icons/chess.svg", "/assets/icons/sudoku.svg", "/assets/PICO-LICENSE.md", "/healthz", "/readyz"} {
 		t.Run(path, func(t *testing.T) {
 			get := httptest.NewRecorder()
 			handler.ServeHTTP(get, httptest.NewRequest(http.MethodGet, path, nil))
@@ -144,11 +144,13 @@ func TestOptionalAppsAndDomain(t *testing.T) {
 			t.Fatal("optional apps present without config")
 		}
 		if file != "" {
-			if len(p.Apps) != 3 || p.Apps[0].URL != "http://files.localhost:9191/" || p.Apps[1].URL != "http://notes.localhost:9191/" || p.Apps[2].URL != "http://chess.localhost:9191/" || p.Apps[2].Icon != "chess" {
+			if len(p.Apps) != 4 || p.Apps[0].URL != "http://files.localhost:9191/" || p.Apps[1].URL != "http://notes.localhost:9191/" || p.Apps[2].URL != "http://chess.localhost:9191/" || p.Apps[2].Icon != "chess" || p.Apps[3].URL != "http://sudoku.localhost:9191/" || p.Apps[3].Icon != "sudoku" {
 				t.Fatal(p.Apps)
 			}
-			if !strings.Contains(html, `assets/icons/notes.svg`) || !strings.Contains(html, `assets/icons/chess.svg`) || !strings.Contains(html, `href="http://chess.localhost:9191/"`) {
-				t.Fatal("missing preset")
+			for _, want := range []string{`assets/icons/notes.svg`, `assets/icons/chess.svg`, `href="http://chess.localhost:9191/"`, `assets/icons/sudoku.svg`, `href="http://sudoku.localhost:9191/"`} {
+				if !strings.Contains(html, want) {
+					t.Fatalf("missing %s", want)
+				}
 			}
 		}
 	}

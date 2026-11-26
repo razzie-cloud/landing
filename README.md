@@ -40,14 +40,14 @@ Flags override environment variables. `SERVICE_PORT` controls the HTTP listener;
 proxy. `LOG_LEVEL` accepts DEBUG, INFO, WARN or ERROR; logs are JSON on stderr.
 Restart after changing settings or config; no image rebuild is needed.
 
-Copy [apps.example.json](apps.example.json) to your own config to list Files, Notes,
-and Chess. Each app needs `name`, exactly one of `subdomain` or absolute HTTP(S)
+Copy [apps.example.json](apps.example.json) to your own config to list Files,
+Notes, Chess and Sudoku. Each app needs `name`, exactly one of `subdomain` or absolute HTTP(S)
 `url`, and optionally `description` and `icon`. Subdomains use the configured
 domain, scheme and public port. External URLs keep their own scheme and port.
 Apps appear in config order in both navigation and cards. All config text is
 HTML-escaped. Invalid config, URLs and icon names fail startup.
 
-Bundled icons: `app` (default), `files`, `notes`, `chess` (knight), `calendar`, `photos`, `music`,
+Bundled icons: `app` (default), `files`, `notes`, `chess` (knight), `sudoku` (number grid), `calendar`, `photos`, `music`,
 `video`, `code`, `chat`, `globe`, `chart`, `settings`, `shield`.
 See [assets/icons](assets/icons) to preview the SVGs. App definitions cannot
 inject SVG or load remote icons. The cloud logo is the unchanged brand master;
