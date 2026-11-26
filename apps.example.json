@@ -11,6 +11,12 @@
       "subdomain": "notes",
       "description": "Write, find, and keep your Markdown notes.",
       "icon": "notes"
+    },
+    {
+      "name": "Chess",
+      "subdomain": "chess",
+      "description": "Play private matches and solve curated chess puzzles.",
+      "icon": "chess"
     }
   ]
 }
