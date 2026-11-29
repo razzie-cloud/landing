@@ -25,10 +25,12 @@ import (
 
 	"github.com/razzie-cloud/landing/internal/gatewayidentity"
 	"github.com/razzie-cloud/landing/internal/healthcheck"
+	"github.com/razzie-cloud/landing/internal/locale"
 )
 
 //go:embed index.html landing.css assets
 var assets embed.FS
+var pageTemplate = template.Must(template.ParseFS(assets, "index.html"))
 
 var label = regexp.MustCompile(`^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`)
 
@@ -41,12 +43,42 @@ type app struct {
 	Host        string `json:"-"`
 }
 type page struct {
+	locale.Language
 	Origin, AuthOrigin, AuthHost string
 	HomeOrigin, HomeHost         string
 	Apps                         []app
 	Home                         bool
 	Username                     string
 	IsAdmin                      bool
+}
+
+type heading struct {
+	Before, Accent, After string
+}
+
+func (p page) Heading() heading {
+	if p.Home {
+		before, after, _ := strings.Cut(p.T("Welcome home, {name}."), "{name}")
+		// Trailing punctuation follows the username inside the highlight.
+		if after == "." || after == "!" {
+			return heading{Before: before, Accent: p.Username + after}
+		}
+		return heading{Before: before, Accent: p.Username, After: after}
+	}
+	title := p.T("Your little corner of the internet.")
+	if i := strings.LastIndexByte(title, ' '); i >= 0 {
+		return heading{Before: title[:i+1], Accent: title[i+1:]}
+	}
+	return heading{Accent: title}
+}
+
+func (p page) AppText(a app, source string) string {
+	switch a.Subdomain {
+	case "files", "notes", "chess", "sudoku", "logs":
+		return p.T(source)
+	default:
+		return source
+	}
 }
 
 func hostname(s string) bool {
@@ -138,12 +170,8 @@ func loadPage(domain, scheme, port, config string) (page, error) {
 }
 
 func render(p page) ([]byte, error) {
-	t, err := template.ParseFS(assets, "index.html")
-	if err != nil {
-		return nil, err
-	}
 	var b bytes.Buffer
-	if err := t.Execute(&b, p); err != nil {
+	if err := pageTemplate.Execute(&b, p); err != nil {
 		return nil, err
 	}
 	return b.Bytes(), nil
@@ -193,38 +221,45 @@ func newIdentityHandler(p page, verifier *gatewayidentity.Verifier) (http.Handle
 	if p.Home && verifier == nil {
 		return nil, errors.New("Home requires ACCESS_GATEWAY_URL and signed gateway identity")
 	}
-	html, err := render(p)
-	if err != nil {
-		return nil, err
-	}
-	t, err := template.ParseFS(assets, "index.html")
-	if err != nil {
-		return nil, err
+	publicHTML := make(map[locale.Language][]byte)
+	if !p.Home {
+		for _, language := range []locale.Language{locale.English, locale.Hungarian} {
+			data := p
+			data.Language = language
+			html, err := render(data)
+			if err != nil {
+				return nil, err
+			}
+			publicHTML[language] = html
+		}
 	}
 	mux := http.NewServeMux()
 	home := func(w http.ResponseWriter, r *http.Request) {
+		language := requestLanguage(r)
+		setLanguageHeaders(w, language)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if p.Home {
 			data := p
+			data.Language = language
 			data.Username = r.Header.Get("X-Auth-Request-Name")
 			data.IsAdmin = verifier.IsAdmin(r)
 			data.AuthOrigin = strings.TrimSuffix(verifier.AccountURL(""), "/")
 			account, _ := url.Parse(data.AuthOrigin)
 			data.AuthHost = account.Host
-			var b bytes.Buffer
-			if err := t.Execute(&b, data); err != nil {
-				http.Error(w, "Unable to render home", http.StatusInternalServerError)
+			html, err := render(data)
+			if err != nil {
+				http.Error(w, language.T("Unable to render home"), http.StatusInternalServerError)
 				return
 			}
 			// Personalized HTML must never produce a shared cache or conditional 304.
 			w.WriteHeader(http.StatusOK)
 			if r.Method != http.MethodHead {
-				_, _ = w.Write(b.Bytes())
+				_, _ = w.Write(html)
 			}
 			return
 		}
 		w.Header().Set("Cache-Control", "no-cache")
-		http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(html))
+		http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(publicHTML[language]))
 	}
 	mux.HandleFunc("GET /{$}", home)
 	mux.HandleFunc("GET /index.html", home)
@@ -259,13 +294,24 @@ func newIdentityHandler(p page, verifier *gatewayidentity.Verifier) (http.Handle
 			w.Header().Set("Cache-Control", "no-store")
 			if r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
 				if err := verifier.Verify(r, false); err != nil || r.Header.Get("X-Auth-Request-Name") == "" || r.Header.Get("X-Auth-Request-User") == "" {
-					http.Error(w, "Verified gateway identity required", http.StatusUnauthorized)
+					language := requestLanguage(r)
+					setLanguageHeaders(w, language)
+					http.Error(w, language.T("Verified gateway identity required"), http.StatusUnauthorized)
 					return
 				}
 			}
 		}
 		mux.ServeHTTP(w, r)
 	}), nil
+}
+
+func requestLanguage(r *http.Request) locale.Language {
+	return locale.Select(strings.Join(r.Header.Values("Accept-Language"), ","))
+}
+
+func setLanguageHeaders(w http.ResponseWriter, language locale.Language) {
+	w.Header().Set("Content-Language", language.Tag())
+	w.Header().Add("Vary", "Accept-Language")
 }
 
 func serve(ctx context.Context, server *http.Server) error {

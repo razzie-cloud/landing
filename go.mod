@@ -2,7 +2,10 @@ module github.com/razzie-cloud/landing
 
 go 1.27
 
-require aidanwoods.dev/go-paseto v1.6.0
+require (
+	aidanwoods.dev/go-paseto v1.6.0
+	golang.org/x/text v0.43.0
+)
 
 require (
 	aidanwoods.dev/go-result v0.3.1 // indirect
