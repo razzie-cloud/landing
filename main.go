@@ -263,16 +263,6 @@ func newIdentityHandler(p page, verifier *gatewayidentity.Verifier) (http.Handle
 	}
 	mux.HandleFunc("GET /{$}", home)
 	mux.HandleFunc("GET /index.html", home)
-	files := http.FileServer(http.FS(assets))
-	mux.Handle("GET /landing.css", files)
-	mux.HandleFunc("GET /assets/", func(w http.ResponseWriter, r *http.Request) {
-		info, err := fs.Stat(assets, strings.TrimPrefix(r.URL.Path, "/"))
-		if err != nil || info.IsDir() {
-			http.NotFound(w, r)
-			return
-		}
-		files.ServeHTTP(w, r)
-	})
 	for _, path := range []string{"/healthz", "/readyz"} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -290,6 +280,10 @@ func newIdentityHandler(p page, verifier *gatewayidentity.Verifier) (http.Handle
 			policy += " script-src 'self';"
 		}
 		w.Header().Set("Content-Security-Policy", policy+" base-uri 'none'; form-action 'none'")
+		if r.URL.Path == "/landing.css" || strings.HasPrefix(r.URL.Path, "/assets/") {
+			serveAsset(w, r)
+			return
+		}
 		if p.Home {
 			w.Header().Set("Cache-Control", "no-store")
 			if r.URL.Path != "/healthz" && r.URL.Path != "/readyz" {
@@ -303,6 +297,29 @@ func newIdentityHandler(p page, verifier *gatewayidentity.Verifier) (http.Handle
 		}
 		mux.ServeHTTP(w, r)
 	}), nil
+}
+
+func serveAsset(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+		return
+	}
+	name := strings.TrimPrefix(r.URL.Path, "/")
+	if !fs.ValidPath(name) {
+		http.NotFound(w, r)
+		return
+	}
+	info, err := fs.Stat(assets, name)
+	if err != nil || !info.Mode().IsRegular() {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Header.Get("Range") == "" && r.URL.RawQuery == "" && !r.URL.ForceQuery {
+		w.Header().Set("Cache-Control", "public, max-age=60, s-maxage=300")
+	}
+	http.ServeFileFS(w, r, assets, name)
 }
 
 func requestLanguage(r *http.Request) locale.Language {

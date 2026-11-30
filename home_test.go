@@ -83,7 +83,7 @@ func testHomeRequiresSignedIdentity(t *testing.T, mode string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/account-header.css", "/assets/navigation.js"} {
+	for _, path := range []string{"/", "/index.html"} {
 		r := request("GET", path, "Spoofed", true)
 		r.Header.Del(gatewayidentity.Header)
 		w := httptest.NewRecorder()

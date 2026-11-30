@@ -62,13 +62,22 @@ func TestHostRouting(t *testing.T) {
 					}
 				}
 			}
-			for _, path := range []string{"/", "/assets/navigation.js", "/landing.css", "/_auth/callback"} {
+			for _, path := range []string{"/", "/_auth/callback"} {
 				w := httptest.NewRecorder()
 				r := httptest.NewRequest(http.MethodGet, p.HomeOrigin+path, nil)
 				r.Header.Set("X-Forwarded-Host", tc.domain)
 				handler.ServeHTTP(w, r)
 				if w.Code != http.StatusUnauthorized || w.Header().Get("Cache-Control") != "no-store" {
 					t.Fatalf("unsigned Home %s: %d", path, w.Code)
+				}
+			}
+			for _, origin := range []string{p.Origin, p.HomeOrigin} {
+				for _, path := range []string{"/landing.css", "/assets/navigation.js"} {
+					w := httptest.NewRecorder()
+					handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, origin+path, nil))
+					if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "public, max-age=60, s-maxage=300" {
+						t.Fatalf("asset %s%s: %d %v", origin, path, w.Code, w.Header())
+					}
 				}
 			}
 			for _, host := range []string{"unknown.example", "127.0.0.1:8080", "home." + tc.domain + ".evil", p.HomeHost + ":1234"} {
