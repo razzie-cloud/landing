@@ -3,25 +3,25 @@
     {
       "name": "Files",
       "subdomain": "files",
-      "description": "Browse, upload, and share your files.",
+      "description": "Store and share files.",
       "icon": "files"
     },
     {
       "name": "Notes",
       "subdomain": "notes",
-      "description": "Write, find, and keep your Markdown notes.",
+      "description": "Your Markdown notebook.",
       "icon": "notes"
     },
     {
       "name": "Chess",
       "subdomain": "chess",
-      "description": "Play private matches and solve curated chess puzzles.",
+      "description": "Matches and puzzles.",
       "icon": "chess"
     },
     {
       "name": "Sudoku",
       "subdomain": "sudoku",
-      "description": "Play random Sudoku games and solve puzzle collections.",
+      "description": "Games and puzzle collections.",
       "icon": "sudoku"
     }
   ]

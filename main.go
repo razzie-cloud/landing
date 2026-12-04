@@ -81,6 +81,35 @@ func (p page) AppText(a app, source string) string {
 	}
 }
 
+func (p page) Applications() []app {
+	var apps []app
+	for _, a := range p.Apps {
+		if a.Subdomain != "logs" {
+			apps = append(apps, a)
+		}
+	}
+	return apps
+}
+
+func (p page) Administration() []app {
+	if !p.Home || !p.IsAdmin {
+		return nil
+	}
+	var apps []app
+	for _, a := range p.Apps {
+		if a.Subdomain == "logs" {
+			apps = append(apps, a)
+		}
+	}
+	return apps
+}
+
+func (p page) Card(a app) app {
+	a.Name = p.AppText(a, a.Name)
+	a.Description = p.AppText(a, a.Description)
+	return a
+}
+
 func hostname(s string) bool {
 	if len(s) > 253 {
 		return false

@@ -3,9 +3,13 @@
 Independent source for `ghcr.io/razzie-cloud/landing`, included as the parent
 checkout's `landing/` Git submodule. A standalone Go HTTP server embeds the page,
 styles and assets in its binary. Public mode renders once at startup. Home mode
-renders a personal welcome for each verified signed-in user. No browser JavaScript
-or database is needed.
+renders a personal welcome for each verified signed-in user. No database is
+needed. Home uses a small local navigation script; the public page needs no
+JavaScript.
 The design follows the browser's light/dark preference.
+The public hero retains the original project label, gold headline underline and
+logo illustration with rings and accent squares, alongside one short description.
+Home keeps its compact welcome and application launcher.
 
 ## Configuration
 
@@ -22,19 +26,21 @@ The design follows the browser's light/dark preference.
 
 `DOMAIN` is a hostname without a scheme, port or path. It drives the canonical
 URL, Open Graph metadata and built-in Sign in links at `home.<DOMAIN>`.
-In public mode, Sign in always appears in navigation and as a card. Both links
-open Home through the gateway's existing forward-auth flow: a live Home session
+In public mode, Sign in appears once as a header button. It opens Home through the gateway's existing forward-auth flow: a live Home session
 opens it immediately, a live gateway session completes SSO without another
 passkey prompt, and signed-out visitors sign in before returning Home. Home mode
-serves `home.<DOMAIN>`, welcomes the user by name, and replaces Sign in with
-Devices & sessions links to the gateway. Both modes use the same app list.
+serves `home.<DOMAIN>`, welcomes the user by name, and links the username directly
+to the gateway account page for device and session management. Both modes use the same application grid.
+Logs (`subdomain: "logs"`) appears separately under Administration only for
+verified signed-in administrators. Dozzle’s gateway authorization is unchanged.
 With `PAGE_MODE=both`, one listener serves the public page for `DOMAIN` and Home
 for `home.<DOMAIN>`, matching the original request Host and configured public
 port. Other hosts return 404, except for private health probes. Forwarded-host
 headers never select a page. The default `public` and standalone `home` modes
 remain available.
-Home's Your apps and Open your apps links briefly outline each app tile,
-including on repeated clicks. Reduced-motion preferences disable the fade.
+Home retains native `#destinations` navigation and its brief gold card outline
+cue, including repeated anchor activation. Reduced-motion preferences disable
+the fade. Cards also have a gold outline on hover and keyboard focus.
 Flags override environment variables. `SERVICE_PORT` controls the HTTP listener;
 `PUBLIC_PORT` only controls generated public URLs. TLS belongs to the ingress
 proxy. `LOG_LEVEL` accepts DEBUG, INFO, WARN or ERROR; logs are JSON on stderr.
@@ -44,11 +50,14 @@ Copy [apps.example.json](apps.example.json) to your own config to list Files,
 Notes, Chess and Sudoku. Each app needs `name`, exactly one of `subdomain` or absolute HTTP(S)
 `url`, and optionally `description` and `icon`. Subdomains use the configured
 domain, scheme and public port. External URLs keep their own scheme and port.
-Apps appear in config order in both navigation and cards. All config text is
-HTML-escaped. Invalid config, URLs and icon names fail startup.
+Applications appear as cards in config order, with up to four columns on wide
+screens, two on medium screens and one on narrow screens. The header has no app
+links. Logs is omitted entirely from public and regular-user pages. All config
+text is HTML-escaped. Invalid config, URLs and icon names fail startup.
 
-Bundled icons: `app` (default), `files`, `notes`, `chess` (knight), `sudoku` (number grid), `calendar`, `photos`, `music`,
-`video`, `code`, `chat`, `globe`, `chart`, `settings`, `shield`.
+Bundled icons: `app` (default), `files`, `notes`, `chess` (knight),
+`sudoku` (number grid), `planner` (board with colored cards), `calendar`, `photos`,
+`music`, `video`, `code`, `chat`, `globe`, `chart`, `settings`, `shield`.
 See [assets/icons](assets/icons) to preview the SVGs. App definitions cannot
 inject SVG or load remote icons. The cloud logo is the unchanged brand master;
 the vendored PicoCSS license remains alongside its asset.
@@ -120,3 +129,21 @@ before selecting its `LANDING_IMAGE_TAG` in infra. The extracted release tags
 preserve the historical Files-only page and the later addition of Notes.
 Current screenshots under `previews/` cover the public landing page and signed-in
 Home at desktop and mobile sizes in both themes, using the deployment app list.
+
+The 4 December 2026 redesign passed build, vet, the full race suite and a local
+Docker image build. An isolated Chromium fixture rendered production responses
+with signed identities for public, regular-user and administrator views in
+English/Hungarian, light/dark themes and 320/390/768/1280/1440/1920px widths
+(72 layouts). Checks covered responsive columns, loaded assets, CSP, account
+link keyboard focus, gold card focus, repeated
+anchor cues and reduced motion. Additional checks covered long usernames,
+long application labels and empty grids. Eight previews were refreshed and
+representative screenshots inspected. Live gateway SSO and other browser
+engines were not exercised; nothing was published or deployed.
+
+The Planner icon follow-up added a dedicated three-column board SVG with colored
+card tops and selected its `planner` preset in the deployment app list. Build,
+vet and all 77 race-suite checks passed. An isolated Chromium fixture using the
+deployment list passed public and signed-in Home in light/dark at
+320/390/768/1440px (16 layouts), with loaded icons, production CSP and no overflow.
+Eight previews were refreshed and representative desktop/mobile views inspected.

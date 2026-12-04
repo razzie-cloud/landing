@@ -1,6 +1,7 @@
 package main
 
 import (
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,8 +10,8 @@ import (
 
 func TestPublicLanguageNegotiation(t *testing.T) {
 	config := configFile(t, `{"apps":[
-		{"name":"Files","subdomain":"files","description":"Browse, upload, and share your files."},
-		{"name":"Logs","subdomain":"logs","description":"View container logs. Administrator access required."},
+		{"name":"Files","subdomain":"files","description":"Store and share files."},
+		{"name":"Logs","subdomain":"logs","description":"View container logs."},
 		{"name":"Files","subdomain":"custom","description":"Custom description"}
 	]}`)
 	p, err := loadPage("example.com", "https", "", config)
@@ -45,13 +46,16 @@ func TestPublicLanguageNegotiation(t *testing.T) {
 				continue
 			}
 			body := w.Body.String()
-			for _, want := range []string{`<html lang="` + tc.language + `">`, tc.signIn, `href="https://home.example.com/"`, `href="https://custom.example.com/">Files</a>`, "Custom description"} {
+			for _, want := range []string{`<html lang="` + tc.language + `">`, tc.signIn, `href="https://home.example.com/"`, `href="https://custom.example.com/"`, "Custom description"} {
 				if !strings.Contains(body, want) {
 					t.Errorf("%s response missing %q", tc.language, want)
 				}
 			}
+			if tc.language == "en" && !strings.Contains(body, html.EscapeString("Keep control of your data with a simple cloud that's light on resources and affordable to host. Sign in securely with a passkey stored on your device, without a password.")) {
+				t.Error("English public response is missing the data ownership and passkey description")
+			}
 			if tc.language == "hu" {
-				for _, want := range []string{"A saját kis helyed az", "<span>interneten.</span>", "Fájlok", "Naplók", "Böngészd, töltsd fel", "Konténernaplók megtekintése", `<meta property="og:title" content="Razzie Cloud – A saját kis helyed az interneten">`} {
+				for _, want := range []string{"Személyes, saját üzemeltetésű felhőprojekt", "Tartsd kézben az adataidat egy könnyen használható, kis erőforrásigényű és olcsón üzemeltethető felhővel. Jelentkezz be biztonságosan az eszközödön tárolt jelkulccsal, jelszó nélkül.", "A saját kis helyed az", "<span>interneten.</span>", "Fájlok", "Alkalmazások", "Tárold és oszd meg", `<meta property="og:title" content="Razzie Cloud – A saját kis helyed az interneten">`} {
 					if !strings.Contains(body, want) {
 						t.Errorf("Hungarian public response missing %q", want)
 					}
@@ -102,7 +106,7 @@ func TestHomeLanguageNegotiation(t *testing.T) {
 			continue
 		}
 		body := w.Body.String()
-		for _, want := range []string{`<html lang="hu">`, "Üdv itthon,", "Alice &lt;admin&gt;!", "Rendszergazda", "Eszközök és munkamenetek", `href="https://auth.example.com/#devices"`} {
+		for _, want := range []string{`<html lang="hu">`, "Üdv itthon,", "Alice &lt;admin&gt;!", "Rendszergazda", `title="Saját fiók kezelése"`, `href="https://auth.example.com/"`} {
 			if !strings.Contains(body, want) {
 				t.Errorf("Hungarian Home response missing %q", want)
 			}

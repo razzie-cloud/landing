@@ -110,10 +110,13 @@ func testHomeRequiresSignedIdentity(t *testing.T, mode string) {
 			if !strings.Contains(w.Header().Get("Content-Security-Policy"), "script-src 'self'") || !strings.Contains(body, `<script src="assets/navigation.js" defer></script>`) {
 				t.Error("Home must load its local navigation script under CSP")
 			}
-			for _, want := range []string{"Welcome home,", "Devices &amp; sessions", `href="https://auth.example.com/#devices"`, `href="https://files.example.com/"`, `content="noindex, nofollow"`} {
+			for _, want := range []string{"Welcome home,", `class="account-link" href="https://auth.example.com/" title="Manage your account"`, `href="https://files.example.com/"`, `content="noindex, nofollow"`} {
 				if !strings.Contains(body, want) {
 					t.Errorf("missing %s", want)
 				}
+			}
+			if strings.Count(body, `href="https://auth.example.com/"`) != 1 || strings.Contains(body, "<details") || strings.Contains(body, "/#devices") {
+				t.Error("Home must link directly to the account page without a dropdown")
 			}
 			if strings.Contains(body, ">Administrator</span>") != tc.admin {
 				t.Error("badge did not follow signed role")
@@ -144,7 +147,7 @@ func testHomeRequiresSignedIdentity(t *testing.T, mode string) {
 	if w.Code != 200 || w.Body.Len() != 0 {
 		t.Fatal("Home HEAD response")
 	}
-	for _, path := range []string{"/landing.css", "/assets/account-header.css", "/assets/navigation.js", "/main.go", "/internal/gatewayidentity/verifier.go"} {
+	for _, path := range []string{"/landing.css", "/assets/account-header.css", "/assets/navigation.js", "/assets/icons/planner.svg", "/main.go", "/internal/gatewayidentity/verifier.go"} {
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, request("GET", path, "Alice", true))
 		want := 200
@@ -154,5 +157,48 @@ func testHomeRequiresSignedIdentity(t *testing.T, mode string) {
 		if w.Code != want {
 			t.Fatalf("signed %s: %d", path, w.Code)
 		}
+	}
+}
+
+func TestAdministrationFollowsSignedRole(t *testing.T) {
+	p, err := loadPage("example.com", "https", "", configFile(t, `{"apps":[
+		{"name":"Files","subdomain":"files","description":"Store and share files.","icon":"files"},
+		{"name":"Logs","subdomain":"logs","description":"View container logs.","icon":"chart"}
+	]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	verifier, signed := homeTestIdentity(t, p.HomeOrigin)
+	handler, err := newHostHandler(p, verifier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, state := range []string{"public", "user", "admin"} {
+		w := httptest.NewRecorder()
+		r := signed("GET", "/", "Alice", state == "admin")
+		if state == "public" {
+			r.Host = "example.com"
+		}
+		handler.ServeHTTP(w, r)
+		body := w.Body.String()
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: %d", state, w.Code)
+		}
+		if strings.Contains(body, `id="administration-title"`) != (state == "admin") ||
+			strings.Contains(body, `href="https://logs.example.com/"`) != (state == "admin") {
+			t.Errorf("%s: administration must follow the verified role", state)
+		}
+		apps, _, _ := strings.Cut(strings.SplitN(body, `id="destinations"`, 2)[1], "</section>")
+		if strings.Count(apps, `class="service-link"`) != 1 || strings.Contains(apps, "Logs") ||
+			strings.Contains(apps, "Devices &amp; sessions") || strings.Contains(apps, "Sign in") {
+			t.Errorf("%s: application grid includes non-application controls", state)
+		}
+	}
+	// An administrator without configured tools must not get an empty section.
+	p.Apps = p.Apps[:1]
+	p.Home, p.IsAdmin = true, true
+	body, err := render(p)
+	if err != nil || strings.Contains(string(body), `id="administration-title"`) {
+		t.Fatalf("empty administration section: %v", err)
 	}
 }

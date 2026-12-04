@@ -19,7 +19,7 @@ func TestHTTPService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/navigation.js", "/assets/pico.min.css", "/assets/razzie-cloud-logo.png", "/assets/razzie-cloud-logo-small.png", "/assets/razzie-cloud-logo-favicon.png", "/assets/icons/notes.svg", "/assets/icons/chess.svg", "/assets/icons/sudoku.svg", "/assets/PICO-LICENSE.md", "/healthz", "/readyz"} {
+	for _, path := range []string{"/", "/index.html", "/landing.css", "/assets/navigation.js", "/assets/pico.min.css", "/assets/razzie-cloud-logo.png", "/assets/razzie-cloud-logo-small.png", "/assets/razzie-cloud-logo-favicon.png", "/assets/icons/notes.svg", "/assets/icons/chess.svg", "/assets/icons/sudoku.svg", "/assets/icons/planner.svg", "/assets/PICO-LICENSE.md", "/healthz", "/readyz"} {
 		t.Run(path, func(t *testing.T) {
 			get := httptest.NewRecorder()
 			handler.ServeHTTP(get, httptest.NewRequest(http.MethodGet, path, nil))
@@ -83,11 +83,13 @@ func TestLogoSizes(t *testing.T) {
 		for _, want := range []string{
 			`rel="icon" href="assets/razzie-cloud-logo-favicon.png"`,
 			`src="assets/razzie-cloud-logo-small.png" width="48" height="48"`,
-			`src="assets/razzie-cloud-logo.png" width="360" height="360"`,
 		} {
 			if !strings.Contains(string(body), want) {
 				t.Errorf("home=%t: missing %s", home, want)
 			}
+		}
+		if strings.Contains(string(body), `src="assets/razzie-cloud-logo.png"`) == home {
+			t.Errorf("home=%t: large logo should appear only on the public page", home)
 		}
 	}
 }
@@ -132,7 +134,7 @@ func TestOptionalAppsAndDomain(t *testing.T) {
 			t.Fatal(err)
 		}
 		html := string(b)
-		for _, want := range []string{`href="http://home.localhost:9191/"`, `<strong>Sign in</strong>`, `href="http://localhost:9191/"`, `content="http://localhost:9191/assets/razzie-cloud-logo.png"`} {
+		for _, want := range []string{`href="http://home.localhost:9191/"`, `class="sign-in" role="button"`, `href="http://localhost:9191/"`, `content="http://localhost:9191/assets/razzie-cloud-logo.png"`} {
 			if !strings.Contains(html, want) {
 				t.Fatalf("missing %s", want)
 			}
@@ -178,11 +180,11 @@ func TestPublicSignInTargetsHome(t *testing.T) {
 					w := httptest.NewRecorder()
 					handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
 					body := w.Body.String()
-					if w.Code != http.StatusOK || strings.Count(body, `href="`+tc.home+`/"`) != 2 {
-						t.Fatalf("%s: both Sign in links must target Home", path)
+					if w.Code != http.StatusOK || strings.Count(body, `href="`+tc.home+`/"`) != 1 {
+						t.Fatalf("%s: the header Sign in link must target Home", path)
 					}
-					if strings.Contains(body, `href="`+p.AuthOrigin+`/"`) || !strings.Contains(body, `<small>`+strings.TrimPrefix(tc.home, tc.scheme+"://")+`</small>`) {
-						t.Fatalf("%s: Sign in destination and displayed host must match Home", path)
+					if strings.Contains(body, `href="`+p.AuthOrigin+`/"`) || strings.Contains(body, `<small>`) {
+						t.Fatalf("%s: Sign in must use Home without a visible hostname", path)
 					}
 				}
 			})
