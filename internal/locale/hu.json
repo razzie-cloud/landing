@@ -32,5 +32,7 @@
   "Welcome home, {name}.": "Üdv itthon, {name}!",
   "Write, find, and keep your Markdown notes.": "Írd, keresd és tárold a Markdown-jegyzeteidet.",
   "Your Markdown notes and Mermaid diagrams": "Markdown-jegyzeteid és Mermaid-diagramjaid",
-  "Your little corner of the internet.": "A saját kis helyed az interneten."
+  "Your little corner of the internet.": "A saját kis helyed az interneten.",
+  "Dev Tools": "Fejlesztői eszközök",
+  "Developer tools in your browser.": "Fejlesztői eszközök a böngésződben."
 }

@@ -23,6 +23,12 @@
       "subdomain": "sudoku",
       "description": "Games and puzzle collections.",
       "icon": "sudoku"
+    },
+    {
+      "name": "Dev Tools",
+      "subdomain": "devtools",
+      "description": "Developer tools in your browser.",
+      "icon": "code"
     }
   ]
 }

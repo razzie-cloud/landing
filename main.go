@@ -74,7 +74,7 @@ func (p page) Heading() heading {
 
 func (p page) AppText(a app, source string) string {
 	switch a.Subdomain {
-	case "files", "notes", "chess", "sudoku", "logs":
+	case "files", "notes", "chess", "sudoku", "logs", "devtools":
 		return p.T(source)
 	default:
 		return source
