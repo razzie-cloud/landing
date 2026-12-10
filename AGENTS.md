@@ -19,8 +19,12 @@ forward-auth for existing sessions and sign-in. Home links to gateway
 device/session controls.
 Optional apps come from JSON in both modes.
 Browser requests use `Accept-Language` with English fallback. Public pages are
-pre-rendered for both supported languages. Home translates per request. Keep
-the standalone catalog in `internal/locale/` and its keys in English.
+pre-rendered for every supported language. Home translates per request. Keep
+the fixed interface catalog in `internal/locale/` and its keys in English.
+Configurable app names/descriptions and their `translations` belong only in the
+app config. Never add configured content to a bundled catalog or match it by text.
+New config language keys automatically join negotiation and pre-rendering; fixed
+interface copy falls back to English when that language has no UI catalog.
 Home's local `assets/navigation.js` restarts the gateway-style outline cue on
 individual app tiles for app anchors, including repeated clicks; preserve native
 hash navigation and reduced-motion support. Home permits self-hosted scripts in
@@ -33,3 +37,13 @@ listings, server timeouts, graceful shutdown and unprivileged container executio
 
 Run gofmt, go build ./..., go vet ./..., go test -race ./... and a Docker build
 when available. Do not push or deploy without task authorization. Report checks and environment limitations.
+
+## Localization
+
+Every UI change must include English source messages and Hungarian catalog entries,
+including accessible labels, browser copy and errors. Configured card translations
+must be provided beside their definitions in the app config. Keep machine
+identifiers and user content literal. Catalog files are BCP 47 tags; adding a catalog
+registers its language automatically. Keep all catalogs' source keys and placeholders
+in sync. Run the module tests (including translation coverage) and the parent's
+`make test-localization`; inspect both languages/themes at mobile/tablet/desktop.

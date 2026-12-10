@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/signal"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -26,6 +27,7 @@ import (
 	"github.com/razzie-cloud/landing/internal/gatewayidentity"
 	"github.com/razzie-cloud/landing/internal/healthcheck"
 	"github.com/razzie-cloud/landing/internal/locale"
+	"golang.org/x/text/language"
 )
 
 //go:embed index.html landing.css assets
@@ -35,12 +37,17 @@ var pageTemplate = template.Must(template.ParseFS(assets, "index.html"))
 var label = regexp.MustCompile(`^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`)
 
 type app struct {
+	Name         string                    `json:"name"`
+	Subdomain    string                    `json:"subdomain,omitempty"`
+	URL          string                    `json:"url,omitempty"`
+	Description  string                    `json:"description"`
+	Icon         string                    `json:"icon,omitempty"`
+	Host         string                    `json:"-"`
+	Translations map[string]appTranslation `json:"translations,omitempty"`
+}
+type appTranslation struct {
 	Name        string `json:"name"`
-	Subdomain   string `json:"subdomain,omitempty"`
-	URL         string `json:"url,omitempty"`
 	Description string `json:"description"`
-	Icon        string `json:"icon,omitempty"`
-	Host        string `json:"-"`
 }
 type page struct {
 	locale.Language
@@ -72,15 +79,6 @@ func (p page) Heading() heading {
 	return heading{Accent: title}
 }
 
-func (p page) AppText(a app, source string) string {
-	switch a.Subdomain {
-	case "files", "notes", "chess", "sudoku", "logs", "devtools":
-		return p.T(source)
-	default:
-		return source
-	}
-}
-
 func (p page) Applications() []app {
 	var apps []app
 	for _, a := range p.Apps {
@@ -105,8 +103,13 @@ func (p page) Administration() []app {
 }
 
 func (p page) Card(a app) app {
-	a.Name = p.AppText(a, a.Name)
-	a.Description = p.AppText(a, a.Description)
+	translated := a.Translations[p.Tag()]
+	if translated.Name != "" {
+		a.Name = translated.Name
+	}
+	if translated.Description != "" {
+		a.Description = translated.Description
+	}
 	return a
 }
 
@@ -183,6 +186,17 @@ func loadPage(domain, scheme, port, config string) (page, error) {
 		if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
 			return p, fmt.Errorf("app %d needs an absolute http(s) URL without credentials", i+1)
 		}
+		for tag, text := range a.Translations {
+			parsed, err := language.Parse(tag)
+			if err != nil || parsed == language.Und || parsed.String() != tag {
+				return p, fmt.Errorf("app %d has an invalid or noncanonical translation language %q", i+1, tag)
+			}
+			if text.Name == "" && text.Description == "" ||
+				text.Name != "" && strings.TrimSpace(text.Name) == "" ||
+				text.Description != "" && strings.TrimSpace(text.Description) == "" {
+				return p, fmt.Errorf("app %d has an empty translation for %q", i+1, tag)
+			}
+		}
 		a.Host = u.Host
 		if a.Icon == "" {
 			a.Icon = "app"
@@ -250,9 +264,33 @@ func newIdentityHandler(p page, verifier *gatewayidentity.Verifier) (http.Handle
 	if p.Home && verifier == nil {
 		return nil, errors.New("Home requires ACCESS_GATEWAY_URL and signed gateway identity")
 	}
+	// Card languages join the fixed interface languages without changing a catalog.
+	languages := locale.Supported()
+	known := make(map[string]bool)
+	for _, language := range languages {
+		known[language.Tag()] = true
+	}
+	for _, app := range p.Apps {
+		for tag := range app.Translations {
+			if !known[tag] {
+				known[tag] = true
+				languages = append(languages, locale.Language(tag))
+			}
+		}
+	}
+	sort.Slice(languages[1:], func(i, j int) bool { return languages[i+1].Tag() < languages[j+1].Tag() })
+	tags := make([]language.Tag, len(languages))
+	for i, current := range languages {
+		tags[i] = language.Make(current.Tag())
+	}
+	matcher := language.NewMatcher(tags)
+	requestLanguage := func(r *http.Request) locale.Language {
+		_, index := language.MatchStrings(matcher, strings.Join(r.Header.Values("Accept-Language"), ","))
+		return languages[index]
+	}
 	publicHTML := make(map[locale.Language][]byte)
 	if !p.Home {
-		for _, language := range []locale.Language{locale.English, locale.Hungarian} {
+		for _, language := range languages {
 			data := p
 			data.Language = language
 			html, err := render(data)
@@ -349,10 +387,6 @@ func serveAsset(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=60, s-maxage=300")
 	}
 	http.ServeFileFS(w, r, assets, name)
-}
-
-func requestLanguage(r *http.Request) locale.Language {
-	return locale.Select(strings.Join(r.Header.Values("Accept-Language"), ","))
 }
 
 func setLanguageHeaders(w http.ResponseWriter, language locale.Language) {

@@ -74,6 +74,41 @@ The parent Compose stack uses `DOMAIN=localhost`, `SCHEME=http` and its shared
 `LOCAL_PORT`. Swarm uses its `DOMAIN` and a Docker config containing Files/Notes.
 Deployment files belong to the separate infra repository.
 
+## Localization
+
+Pages follow the browser's `Accept-Language`, with English fallback. Every
+`internal/locale/<BCP-47-tag>.json` catalog is automatically registered, including
+public-page pre-rendering. Add a complete catalog to support another language;
+there is no separate list of language branches to edit. `go test` checks catalog
+coverage, discovery and fallback.
+
+Configured card names/descriptions are owned by the app config. The English
+`name` and `description` are the fallback; `translations` maps BCP 47 language
+tags to that card's translated fields. For example:
+
+```json
+{
+  "apps": [{
+    "name": "My app",
+    "description": "My description.",
+    "subdomain": "my-app",
+    "translations": {
+      "hu": {"name": "Saját alkalmazás", "description": "Saját leírás."}
+    }
+  }]
+}
+```
+
+Add a card or another translation such as `de` entirely in this config. Configured
+languages automatically join browser negotiation and public-page pre-rendering.
+The fixed interface uses its English fallback until a matching UI catalog exists.
+Missing translated fields fall back to that card's English fields. Cards never
+look up names or descriptions in a bundled catalog, even if a name happens to
+match an interface label. Invalid language tags and empty translations fail startup.
+All text is HTML-escaped. Existing English-only configs continue to work.
+The parent `make test-localization` checks complete translations in the example
+and deployment configs independently of interface message keys.
+
 ## Authenticated home
 
 Run one instance with `PAGE_MODE=both` and
@@ -147,3 +182,21 @@ vet and all 77 race-suite checks passed. An isolated Chromium fixture using the
 deployment list passed public and signed-in Home in light/dark at
 320/390/768/1440px (16 layouts), with loaded icons, production CSP and no overflow.
 Eight previews were refreshed and representative desktop/mobile views inspected.
+
+The 10 December 2026 localization follow-up passed build, vet, race tests and a
+local image build. All production app cards, including Planner, translate without
+subdomain restrictions. Custom card translations preserve HTML escaping and
+English fallback. Chromium passed public, regular Home and admin Home in English
+and Hungarian, both themes, at 320/390/768/1440 pixels (48 layouts), including
+loaded assets, CSP, card bounds, equal row heights and keyboard focus.
+Representative Hungarian desktop/mobile screenshots were inspected. Live SSO
+and other browser engines were not exercised; nothing was published or deployed.
+
+The configurable-item correction on 10 December 2026 moved all card names and
+descriptions out of the bundled interface catalog and into the example/deployment
+configs. New-language config coverage checks weighted/regional negotiation,
+public GET/HEAD pre-rendering, signed Home, escaping and per-field English fallback.
+An interface-label-like card name also stays literal unless its config translates it.
+Build/vet/race tests, the local image build and all 48 English/Hungarian browser
+layouts passed; representative screenshots were inspected. The parent checks now
+require config translations rather than recognizing predefined app descriptions.
