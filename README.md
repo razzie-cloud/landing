@@ -10,6 +10,8 @@ The design follows the browser's light/dark preference.
 The public hero retains the original project label, gold headline underline and
 logo illustration with rings and accent squares, alongside one short description.
 Home keeps its compact welcome and application launcher.
+Its footer repeats the localized project label in sentence case with the gold
+square beside the GitHub link, wrapping on narrow screens.
 
 ## Configuration
 
@@ -201,3 +203,12 @@ An interface-label-like card name also stays literal unless its config translate
 Build/vet/race tests, the local image build and all 48 English/Hungarian browser
 layouts passed; representative screenshots were inspected. The parent checks now
 require config translations rather than recognizing predefined app descriptions.
+
+The 12 December 2026 Home footer addition passed build, vet, all 87 race-suite
+tests, parent localization checks and a local image build. Chromium checked
+public, regular, administrator and empty-grid Home fixtures in English/Hungarian
+and both themes at 320/390/768/1440 pixels (64 layouts). Project labels use sentence
+case. Footer edges, square/text centerlines, wrapping, viewport placement and
+overflow passed. Representative screenshots were inspected and eight public/Home
+previews refreshed. Home fixtures used signed production responses; live gateway
+SSO was not exercised.
