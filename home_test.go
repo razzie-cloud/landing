@@ -163,7 +163,8 @@ func testHomeRequiresSignedIdentity(t *testing.T, mode string) {
 func TestAdministrationFollowsSignedRole(t *testing.T) {
 	p, err := loadPage("example.com", "https", "", configFile(t, `{"apps":[
 		{"name":"Files","subdomain":"files","description":"Store and share files.","icon":"files"},
-		{"name":"Logs","subdomain":"logs","description":"View container logs.","icon":"chart"}
+		{"name":"Logs","subdomain":"logs","description":"View container logs.","icon":"chart"},
+		{"name":"Metrics","subdomain":"metrics","description":"View traffic and response times by host.","icon":"chart","translations":{"hu":{"name":"Metrikák","description":"Forgalom és válaszidők megtekintése hosztonként."}}}
 	]}`))
 	if err != nil {
 		t.Fatal(err)
@@ -173,25 +174,41 @@ func TestAdministrationFollowsSignedRole(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, state := range []string{"public", "user", "admin"} {
-		w := httptest.NewRecorder()
-		r := signed("GET", "/", "Alice", state == "admin")
-		if state == "public" {
-			r.Host = "example.com"
-		}
-		handler.ServeHTTP(w, r)
-		body := w.Body.String()
-		if w.Code != http.StatusOK {
-			t.Fatalf("%s: %d", state, w.Code)
-		}
-		if strings.Contains(body, `id="administration-title"`) != (state == "admin") ||
-			strings.Contains(body, `href="https://logs.example.com/"`) != (state == "admin") {
-			t.Errorf("%s: administration must follow the verified role", state)
-		}
-		apps, _, _ := strings.Cut(strings.SplitN(body, `id="destinations"`, 2)[1], "</section>")
-		if strings.Count(apps, `class="service-link"`) != 1 || strings.Contains(apps, "Logs") ||
-			strings.Contains(apps, "Devices &amp; sessions") || strings.Contains(apps, "Sign in") {
-			t.Errorf("%s: application grid includes non-application controls", state)
+	for _, lang := range []string{"en", "hu"} {
+		for _, state := range []string{"public", "user", "admin"} {
+			w := httptest.NewRecorder()
+			r := signed("GET", "/", "Alice", state == "admin")
+			r.Header.Set("Accept-Language", lang)
+			if state == "public" {
+				r.Host = "example.com"
+			}
+			handler.ServeHTTP(w, r)
+			body := w.Body.String()
+			if w.Code != http.StatusOK {
+				t.Fatalf("%s: %d", state, w.Code)
+			}
+			if strings.Contains(body, `id="administration-title"`) != (state == "admin") ||
+				strings.Contains(body, `href="https://logs.example.com/"`) != (state == "admin") ||
+				strings.Contains(body, `href="https://metrics.example.com/"`) != (state == "admin") {
+				t.Errorf("%s: administration must follow the verified role", state)
+			}
+			apps, _, _ := strings.Cut(strings.SplitN(body, `id="destinations"`, 2)[1], "</section>")
+			if strings.Count(apps, `class="service-link"`) != 1 || strings.Contains(apps, "Logs") || strings.Contains(apps, "metrics.example.com") ||
+				strings.Contains(apps, "Devices &amp; sessions") || strings.Contains(apps, "Sign in") {
+				t.Errorf("%s: application grid includes non-application controls", state)
+			}
+
+			if state == "admin" {
+				name, description := "Metrics", "View traffic and response times by host."
+				if lang == "hu" {
+					name, description = "Metrikák", "Forgalom és válaszidők megtekintése hosztonként."
+				}
+				for _, want := range []string{name, description, `src="assets/icons/chart.svg"`} {
+					if !strings.Contains(body, want) {
+						t.Errorf("%s: administrator card missing %q", lang, want)
+					}
+				}
+			}
 		}
 	}
 	// An administrator without configured tools must not get an empty section.

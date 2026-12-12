@@ -146,8 +146,11 @@ func TestOptionalAppsAndDomain(t *testing.T) {
 			t.Fatal("optional apps present without config")
 		}
 		if file != "" {
-			if len(p.Apps) != 5 || p.Apps[0].URL != "http://files.localhost:9191/" || p.Apps[1].URL != "http://notes.localhost:9191/" || p.Apps[2].URL != "http://chess.localhost:9191/" || p.Apps[2].Icon != "chess" || p.Apps[3].URL != "http://sudoku.localhost:9191/" || p.Apps[3].Icon != "sudoku" || p.Apps[4].URL != "http://devtools.localhost:9191/" || p.Apps[4].Icon != "code" {
+			if len(p.Apps) != 6 || p.Apps[0].URL != "http://files.localhost:9191/" || p.Apps[1].URL != "http://notes.localhost:9191/" || p.Apps[2].URL != "http://chess.localhost:9191/" || p.Apps[2].Icon != "chess" || p.Apps[3].URL != "http://sudoku.localhost:9191/" || p.Apps[3].Icon != "sudoku" || p.Apps[4].URL != "http://devtools.localhost:9191/" || p.Apps[4].Icon != "code" || p.Apps[5].URL != "http://metrics.localhost:9191/" || p.Apps[5].Icon != "chart" {
 				t.Fatal(p.Apps)
+			}
+			if strings.Contains(html, `href="http://metrics.localhost:9191/"`) {
+				t.Fatal("public page includes administrator metrics")
 			}
 			for _, want := range []string{`assets/icons/notes.svg`, `assets/icons/chess.svg`, `href="http://chess.localhost:9191/"`, `assets/icons/sudoku.svg`, `href="http://sudoku.localhost:9191/"`} {
 				if !strings.Contains(html, want) {

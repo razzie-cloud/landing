@@ -82,7 +82,7 @@ func (p page) Heading() heading {
 func (p page) Applications() []app {
 	var apps []app
 	for _, a := range p.Apps {
-		if a.Subdomain != "logs" {
+		if a.Subdomain != "logs" && a.Subdomain != "metrics" {
 			apps = append(apps, a)
 		}
 	}
@@ -95,7 +95,7 @@ func (p page) Administration() []app {
 	}
 	var apps []app
 	for _, a := range p.Apps {
-		if a.Subdomain == "logs" {
+		if a.Subdomain == "logs" || a.Subdomain == "metrics" {
 			apps = append(apps, a)
 		}
 	}

@@ -31,8 +31,9 @@ opens it immediately, a live gateway session completes SSO without another
 passkey prompt, and signed-out visitors sign in before returning Home. Home mode
 serves `home.<DOMAIN>`, welcomes the user by name, and links the username directly
 to the gateway account page for device and session management. Both modes use the same application grid.
-Logs (`subdomain: "logs"`) appears separately under Administration only for
-verified signed-in administrators. Dozzle’s gateway authorization is unchanged.
+Logs (`subdomain: "logs"`) and Metrics (`subdomain: "metrics"`) appear separately
+under Administration only for verified signed-in administrators. Their gateway
+admin authorization remains required.
 With `PAGE_MODE=both`, one listener serves the public page for `DOMAIN` and Home
 for `home.<DOMAIN>`, matching the original request Host and configured public
 port. Other hosts return 404, except for private health probes. Forwarded-host
@@ -47,13 +48,13 @@ proxy. `LOG_LEVEL` accepts DEBUG, INFO, WARN or ERROR; logs are JSON on stderr.
 Restart after changing settings or config; no image rebuild is needed.
 
 Copy [apps.example.json](apps.example.json) to your own config to list Files,
-Notes, Chess and Sudoku. Each app needs `name`, exactly one of `subdomain` or absolute HTTP(S)
-`url`, and optionally `description` and `icon`. Subdomains use the configured
+Notes, Chess, Sudoku, Dev Tools and administrator-only Metrics. Each app needs
+`name`, exactly one of `subdomain` or absolute HTTP(S) `url`, and optionally `description` and `icon`. Subdomains use the configured
 domain, scheme and public port. External URLs keep their own scheme and port.
 Applications appear as cards in config order, with up to four columns on wide
 screens, two on medium screens and one on narrow screens. The header has no app
-links. Logs is omitted entirely from public and regular-user pages. All config
-text is HTML-escaped. Invalid config, URLs and icon names fail startup.
+links. Logs and Metrics are omitted entirely from public and regular-user pages.
+All config text is HTML-escaped. Invalid config, URLs and icon names fail startup.
 
 Bundled icons: `app` (default), `files`, `notes`, `chess` (knight),
 `sudoku` (number grid), `planner` (board with colored cards), `calendar`, `photos`,
