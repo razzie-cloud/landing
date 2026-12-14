@@ -55,7 +55,7 @@ func TestPublicLanguageNegotiation(t *testing.T) {
 				t.Error("English public response is missing the data ownership and passkey description")
 			}
 			if tc.language == "hu" {
-				for _, want := range []string{"Személyes, saját üzemeltetésű felhőprojekt", "Tartsd kézben az adataidat egy könnyen használható, kis erőforrásigényű és olcsón üzemeltethető felhővel. Jelentkezz be biztonságosan az eszközödön tárolt jelkulccsal, jelszó nélkül.", "A saját kis helyed az", "<span>interneten.</span>", "Fájlok", "Alkalmazások", "Tárold és oszd meg", `<meta property="og:title" content="Razzie Cloud – A saját kis helyed az interneten">`} {
+				for _, want := range []string{"Személyes, saját üzemeltetésű felhőprojekt", "Tartsd kézben az adataidat egy könnyen használható, kis erőforrásigényű és olcsón üzemeltethető felhővel. Jelentkezz be biztonságosan az eszközödön tárolt jelkulccsal, jelszó nélkül.", "A saját kis helyed az", "<span>interneten.</span>", "Fájlok", "Produktivitás", "Tárold és oszd meg", `<meta property="og:title" content="Razzie Cloud – A saját kis helyed az interneten">`} {
 					if !strings.Contains(body, want) {
 						t.Errorf("Hungarian public response missing %q", want)
 					}
@@ -174,7 +174,7 @@ func TestConfiguredCardsOwnTheirTranslations(t *testing.T) {
 					t.Fatal("partial field translation missing")
 				}
 				// Adding a config-only language leaves fixed interface copy on its English fallback.
-				if tc.tag == "de" && !strings.Contains(body, `id="destinations-title">Applications</h2>`) {
+				if tc.tag == "de" && !strings.Contains(body, `id="productivity-title">Productivity</h2>`) {
 					t.Fatal("interface fallback missing")
 				}
 			}

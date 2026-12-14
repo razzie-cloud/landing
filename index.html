@@ -65,11 +65,15 @@
       </section>
       {{end}}
 
-      <section id="destinations" class="destinations" aria-labelledby="destinations-title"{{if .Home}} data-navigation-target{{end}}>
-        <h2 id="destinations-title">{{.T "Applications"}}</h2>
-        <div class="service-links">
-          {{range .Applications}}{{template "app-card" ( $.Card . )}}{{end}}
-        </div>
+      <section id="destinations" class="destinations"{{if .Home}} data-navigation-target{{end}}>
+        {{range .Categories}}
+        <section class="app-category" aria-labelledby="{{.ID}}-title">
+          <h2 id="{{.ID}}-title">{{.Title}}</h2>
+          <div class="service-links">
+            {{range .Apps}}{{template "app-card" ( $.Card . )}}{{end}}
+          </div>
+        </section>
+        {{end}}
       </section>
       {{with .Administration}}
       <section class="administration" aria-labelledby="administration-title">

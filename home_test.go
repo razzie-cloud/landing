@@ -219,3 +219,35 @@ func TestAdministrationFollowsSignedRole(t *testing.T) {
 		t.Fatalf("empty administration section: %v", err)
 	}
 }
+
+func TestFunctionalCategories(t *testing.T) {
+	p := page{Apps: []app{
+		{Name: "Files", Subdomain: "files"},
+		{Name: "Chess", Subdomain: "chess"},
+		{Name: "Planner", Subdomain: "planner"},
+		{Name: "Dev Tools", Subdomain: "devtools"},
+		{Name: "Gomoku", Subdomain: "gomoku"},
+		{Name: "Sudoku", Subdomain: "sudoku"},
+		{Name: "Notes", Subdomain: "notes"},
+		{Name: "Custom", URL: "https://custom.example/"},
+		{Name: "Logs", Subdomain: "logs"},
+		{Name: "Metrics", Subdomain: "metrics"},
+	}}
+	categories := p.Categories()
+	if len(categories) != 3 {
+		t.Fatalf("got %d categories", len(categories))
+	}
+	for i, want := range []string{"Files,Planner,Notes,Custom", "Chess,Gomoku,Sudoku", "Dev Tools"} {
+		var names []string
+		for _, a := range categories[i].Apps {
+			names = append(names, a.Name)
+		}
+		if got := strings.Join(names, ","); got != want {
+			t.Errorf("category %d: got %q, want %q", i, got, want)
+		}
+	}
+	p.Apps = []app{{Name: "Logs", Subdomain: "logs"}}
+	if len(p.Categories()) != 0 {
+		t.Fatal("empty categories should be hidden")
+	}
+}

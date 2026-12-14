@@ -79,14 +79,36 @@ func (p page) Heading() heading {
 	return heading{Accent: title}
 }
 
-func (p page) Applications() []app {
-	var apps []app
+type appCategory struct {
+	ID, Title string
+	Apps      []app
+}
+
+func (p page) Categories() []appCategory {
+	categories := []appCategory{
+		{ID: "productivity", Title: p.T("Productivity")},
+		{ID: "games", Title: p.T("Games")},
+		{ID: "developer-tools", Title: p.T("Developer tools")},
+	}
 	for _, a := range p.Apps {
-		if a.Subdomain != "logs" && a.Subdomain != "metrics" {
-			apps = append(apps, a)
+		index := 0
+		switch a.Subdomain {
+		case "logs", "metrics":
+			continue
+		case "chess", "gomoku", "sudoku":
+			index = 1
+		case "devtools":
+			index = 2
+		}
+		categories[index].Apps = append(categories[index].Apps, a)
+	}
+	var populated []appCategory
+	for _, category := range categories {
+		if len(category.Apps) > 0 {
+			populated = append(populated, category)
 		}
 	}
-	return apps
+	return populated
 }
 
 func (p page) Administration() []app {
