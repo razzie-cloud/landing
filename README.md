@@ -59,7 +59,7 @@ links. Logs and Metrics are omitted entirely from public and regular-user pages.
 All config text is HTML-escaped. Invalid config, URLs and icon names fail startup.
 
 Bundled icons: `app` (default), `files`, `notes`, `chess` (knight),
-`sudoku` (number grid), `planner` (board with colored cards), `calendar`, `photos`,
+`sudoku` (number grid), `gomoku` (five stones on a grid), `planner` (board with colored cards), `calendar`, `photos`,
 `music`, `video`, `code`, `chat`, `globe`, `chart`, `settings`, `shield`.
 See [assets/icons](assets/icons) to preview the SVGs. App definitions cannot
 inject SVG or load remote icons. The cloud logo is the unchanged brand master;
