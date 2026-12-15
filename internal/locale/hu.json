@@ -3,7 +3,6 @@
   "A personal, self-hosted cloud.": "Személyes, saját üzemeltetésű felhő.",
   "Administration": "Adminisztráció",
   "Administrator": "Rendszergazda",
-  "Developer tools": "Fejlesztői eszközök",
   "Games": "Játékok",
   "Home · Razzie Cloud": "Kezdőlap · Razzie Cloud",
   "Keep control of your data with a simple cloud that's light on resources and affordable to host. Sign in securely with a passkey stored on your device, without a password.": "Tartsd kézben az adataidat egy könnyen használható, kis erőforrásigényű és olcsón üzemeltethető felhővel. Jelentkezz be biztonságosan az eszközödön tárolt jelkulccsal, jelszó nélkül.",
@@ -16,6 +15,7 @@
   "Signed-in account": "Bejelentkezett fiók",
   "Skip to content": "Ugrás a tartalomra",
   "Unable to render home": "A kezdőlap nem tölthető be",
+  "Utilities": "Segédeszközök",
   "Verified gateway identity required": "Ellenőrzött bejelentkezés szükséges",
   "Welcome home, {name}.": "Üdv itthon, {name}!",
   "Your little corner of the internet.": "A saját kis helyed az interneten."

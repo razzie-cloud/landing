@@ -88,7 +88,7 @@ func (p page) Categories() []appCategory {
 	categories := []appCategory{
 		{ID: "productivity", Title: p.T("Productivity")},
 		{ID: "games", Title: p.T("Games")},
-		{ID: "developer-tools", Title: p.T("Developer tools")},
+		{ID: "developer-tools", Title: p.T("Utilities")},
 	}
 	for _, a := range p.Apps {
 		index := 0
