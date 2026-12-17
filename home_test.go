@@ -163,7 +163,7 @@ func testHomeRequiresSignedIdentity(t *testing.T, mode string) {
 func TestAdministrationFollowsSignedRole(t *testing.T) {
 	p, err := loadPage("example.com", "https", "", configFile(t, `{"apps":[
 		{"name":"Files","subdomain":"files","description":"Store and share files.","icon":"files"},
-		{"name":"Logs","subdomain":"logs","description":"View container logs.","icon":"chart"},
+		{"name":"Logs","subdomain":"logs","description":"View container logs.","icon":"logs"},
 		{"name":"Metrics","subdomain":"metrics","description":"View traffic and response times by host.","icon":"chart","translations":{"hu":{"name":"Metrikák","description":"Forgalom és válaszidők megtekintése hosztonként."}}}
 	]}`))
 	if err != nil {
@@ -203,7 +203,7 @@ func TestAdministrationFollowsSignedRole(t *testing.T) {
 				if lang == "hu" {
 					name, description = "Metrikák", "Forgalom és válaszidők megtekintése hosztonként."
 				}
-				for _, want := range []string{name, description, `src="assets/icons/chart.svg"`} {
+				for _, want := range []string{name, description, `src="assets/icons/logs.svg"`, `src="assets/icons/chart.svg"`} {
 					if !strings.Contains(body, want) {
 						t.Errorf("%s: administrator card missing %q", lang, want)
 					}
@@ -226,6 +226,7 @@ func TestFunctionalCategories(t *testing.T) {
 		{Name: "Chess", Subdomain: "chess"},
 		{Name: "Planner", Subdomain: "planner"},
 		{Name: "Dev Tools", Subdomain: "devtools"},
+		{Name: "Watchtower", Subdomain: "watchtower"},
 		{Name: "Gomoku", Subdomain: "gomoku"},
 		{Name: "Sudoku", Subdomain: "sudoku"},
 		{Name: "Notes", Subdomain: "notes"},
@@ -237,7 +238,7 @@ func TestFunctionalCategories(t *testing.T) {
 	if len(categories) != 3 {
 		t.Fatalf("got %d categories", len(categories))
 	}
-	for i, want := range []string{"Files,Planner,Notes,Custom", "Chess,Gomoku,Sudoku", "Dev Tools"} {
+	for i, want := range []string{"Files,Planner,Notes,Custom", "Chess,Gomoku,Sudoku", "Dev Tools,Watchtower"} {
 		var names []string
 		for _, a := range categories[i].Apps {
 			names = append(names, a.Name)

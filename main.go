@@ -97,7 +97,7 @@ func (p page) Categories() []appCategory {
 			continue
 		case "chess", "gomoku", "sudoku":
 			index = 1
-		case "devtools":
+		case "devtools", "watchtower":
 			index = 2
 		}
 		categories[index].Apps = append(categories[index].Apps, a)
